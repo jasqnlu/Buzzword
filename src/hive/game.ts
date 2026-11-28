@@ -21,6 +21,7 @@ export function sanitizeState(raw: unknown, ruleIds: string[]): HiveState {
     const clean: RuleProgress = { level: p.level as Level };
     if (isDay(p.lastCorrectDay)) clean.lastCorrectDay = p.lastCorrectDay;
     if (isCount(p.lastCorrectAt)) clean.lastCorrectAt = p.lastCorrectAt;
+    if (isCount(p.updatedAt)) clean.updatedAt = p.updatedAt;
     rules[id] = clean;
   }
   const streak: Streak = { days: 0 };
@@ -58,9 +59,9 @@ export function localDay(d: Date): string {
 /** One answer for a rule. A cell gains at most one third per day, so filling it takes three different days. */
 export function applyAnswer(p: RuleProgress | undefined, correct: boolean, day: string, now: number): RuleProgress {
   const current: RuleProgress = p ?? { level: 0 };
-  if (!correct) return { ...current, level: Math.max(0, current.level - 1) as Level };
+  if (!correct) return { ...current, level: Math.max(0, current.level - 1) as Level, updatedAt: now };
   const level = current.lastCorrectDay === day ? current.level : (Math.min(3, current.level + 1) as Level);
-  return { ...current, level, lastCorrectDay: day, lastCorrectAt: now };
+  return { ...current, level, lastCorrectDay: day, lastCorrectAt: now, updatedAt: now };
 }
 
 /** A rule glows after a check flags it, until the user answers it correctly. */
@@ -92,6 +93,22 @@ export function recordFlags(prev: FlaggedMap, ruleIds: string[], now: number): F
     next[id] = { lastFlagged: now, count: (next[id]?.count ?? 0) + 1 };
   }
   return next;
+}
+
+/**
+ * Combine what another tab saved with this tab's state: for each rule the newer answer wins,
+ * the longer-running streak wins, and honey keeps the larger total. Sound is this tab's choice.
+ */
+export function mergeStates(stored: HiveState, mine: HiveState): HiveState {
+  const stamp = (p?: RuleProgress) => p?.updatedAt ?? p?.lastCorrectAt ?? 0;
+  const rules: Record<string, RuleProgress> = { ...stored.rules };
+  for (const [id, p] of Object.entries(mine.rules)) {
+    if (!rules[id] || stamp(p) >= stamp(rules[id])) rules[id] = p;
+  }
+  const a = stored.streak;
+  const b = mine.streak;
+  const streak = (a.lastDay ?? '') > (b.lastDay ?? '') || (a.lastDay === b.lastDay && a.days > b.days) ? a : b;
+  return { version: 1, sound: mine.sound, honey: Math.max(stored.honey, mine.honey), streak, rules };
 }
 
 export function masteredCount(state: HiveState): number {

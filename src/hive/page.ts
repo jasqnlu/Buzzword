@@ -4,6 +4,7 @@ import { RULE_INFO } from '../engine/engine';
 import type { Settings } from '../engine/types';
 import { CELL_DEFS } from './art';
 import { boardView, esc, levelText, renderBoard } from './board';
+import { mergeStates } from './game';
 import { createSounds } from './sound';
 import { chromeSync, loadHive, localKV, saveHive, type KeyValue } from './store';
 import type { FlaggedMap, HiveState } from './types';
@@ -40,7 +41,8 @@ export async function boot(root: HTMLElement): Promise<void> {
     sounds: createSounds(loaded?.state.sound ?? true),
     async save() {
       try {
-        await saveHive(kv, app.state);
+        const saved = await saveHive(kv, app.state, ruleIds);
+        app.state = mergeStates(saved, app.state); // keep anything answered while the save was running
         root.querySelector('.save-note')?.remove();
       } catch {
         if (!root.querySelector('.save-note')) {

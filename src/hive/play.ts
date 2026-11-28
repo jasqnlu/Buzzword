@@ -27,7 +27,7 @@ function startRound(app: HiveApp, focusRule?: string) {
   const { root } = app;
   const rng = seededRng(Date.now() >>> 0);
   const round = buildRound({
-    state: app.state, flagged: app.flagged, ruleIds: Object.keys(RULE_INFO), rng, settings: app.settings, focusRule,
+    state: app.state, flagged: app.flagged, ruleIds: Object.keys(RULE_INFO), rng, settings: app.settings, focusRule, day: localDay(new Date()),
   });
   const flaggedAtStart = new Set(round.filter((q) => isGlowing(app.flagged[q.targetRule], app.state.rules[q.targetRule])).map((q) => q.targetRule));
   const changed = new Set<string>();

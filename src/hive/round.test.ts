@@ -62,3 +62,15 @@ it('never asks someone to type a spacing fix', () => {
     for (const q of r) expect(q.mode === 'type' || q.mode === 'blanks').toBe(false);
   }
 });
+it('rules already answered today wait behind empty cells, so a second round moves on', () => {
+  const day = '2026-12-01';
+  const first = buildRound({ ...base, state: emptyState(), day });
+  const practiced = Object.fromEntries(first.map((q) => [q.targetRule, { level: 1 as const, lastCorrectDay: day }]));
+  const second = buildRound({ ...base, rng: seededRng(9), state: { ...emptyState(), rules: practiced }, day });
+  const repeats = second.filter((q) => practiced[q.targetRule]);
+  expect(repeats).toHaveLength(0);
+});
+it('empty cells come up in a varied order, not always the first rules', () => {
+  const firsts = new Set(Array.from({ length: 8 }, (_, n) => buildRound({ ...base, rng: seededRng(n + 1), state: emptyState() })[0].targetRule));
+  expect(firsts.size).toBeGreaterThan(2);
+});

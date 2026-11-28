@@ -80,3 +80,11 @@ describe('sanitize', () => {
     expect(masteredCount({ ...emptyState(), rules: { a: { level: 3 }, b: { level: 2 } } })).toBe(1);
   });
 });
+
+describe('updatedAt', () => {
+  it('stamps every answer, right or wrong, and survives sanitize', () => {
+    expect(applyAnswer({ level: 2 }, false, '2026-12-01', 42).updatedAt).toBe(42);
+    expect(applyAnswer(undefined, true, '2026-12-01', 43).updatedAt).toBe(43);
+    expect(sanitizeState({ ...emptyState(), rules: { 'ap.times': { level: 1, updatedAt: 9 } } }, ['ap.times']).rules['ap.times'].updatedAt).toBe(9);
+  });
+});

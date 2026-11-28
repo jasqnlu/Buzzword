@@ -9,6 +9,8 @@ export interface RuleProgress {
   lastCorrectDay?: string;
   /** Time (ms) of the last correct answer, to stop the mistake glow. */
   lastCorrectAt?: number;
+  /** Time (ms) of the last answer, right or wrong. When two tabs save, the newer one wins. */
+  updatedAt?: number;
 }
 
 export interface Streak {

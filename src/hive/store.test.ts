@@ -39,3 +39,21 @@ it('addFlags survives junk too', async () => {
   await addFlags(kv, ['ap.times'], 3);
   expect((await loadHive(kv, ['ap.times'])).flagged).toEqual({ 'ap.times': { lastFlagged: 3, count: 1 } });
 });
+
+it('saving merges with what another tab saved, rule by rule (newest wins)', async () => {
+  const kv = mem();
+  await kv.set('hive', { ...emptyState(), honey: 100, streak: { days: 3, lastDay: '2026-12-02' },
+    rules: { 'ap.times': { level: 2, updatedAt: 50 } } });
+  const merged = await saveHive(kv, { ...emptyState(), honey: 80, streak: { days: 2, lastDay: '2026-12-01' },
+    rules: { 'ap.times': { level: 1, updatedAt: 10 }, 'ap.money': { level: 1, updatedAt: 60 } } }, ['ap.times', 'ap.money']);
+  expect(merged.rules).toEqual({ 'ap.times': { level: 2, updatedAt: 50 }, 'ap.money': { level: 1, updatedAt: 60 } });
+  expect(merged.honey).toBe(100);
+  expect(merged.streak).toEqual({ days: 3, lastDay: '2026-12-02' });
+  expect(((await kv.get('hive')) as { rules: object }).rules).toEqual(merged.rules);
+});
+it('never overwrites progress it could not read', async () => {
+  let wrote = false;
+  const broken: KeyValue = { get: async () => { throw new Error('context invalidated'); }, set: async () => { wrote = true; } };
+  await expect(saveHive(broken, emptyState(), ['ap.times'])).rejects.toThrow();
+  expect(wrote).toBe(false);
+});

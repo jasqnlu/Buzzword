@@ -3,7 +3,7 @@
 // worker writes `hiveFlagged`, so the two never overwrite each other.
 
 import { DEFAULT_SETTINGS, type Settings } from '../engine/types';
-import { emptyState, recordFlags, sanitizeFlagged, sanitizeState } from './game';
+import { emptyState, mergeStates, recordFlags, sanitizeFlagged, sanitizeState } from './game';
 import type { FlaggedMap, HiveState } from './types';
 
 export interface KeyValue {
@@ -55,8 +55,17 @@ export async function loadHive(kv: KeyValue, ruleIds: string[]): Promise<{ state
   };
 }
 
-export async function saveHive(kv: KeyValue, state: HiveState): Promise<void> {
-  await kv.set('hive', state);
+/**
+ * Save progress, merged with whatever is stored now (another Hive tab may have saved since).
+ * If the stored progress can't be read, nothing is written, so real progress is never replaced.
+ * Returns the merged state for the page to keep using.
+ */
+export async function saveHive(kv: KeyValue, state: HiveState, ruleIds?: string[]): Promise<HiveState> {
+  const raw = await kv.get('hive');
+  const ids = ruleIds ?? [...new Set([...Object.keys(state.rules), ...Object.keys((raw as HiveState | undefined)?.rules ?? {})])];
+  const merged = raw === undefined ? state : mergeStates(sanitizeState(raw, ids), state);
+  await kv.set('hive', merged);
+  return merged;
 }
 
 /** Record the rules a check flagged (called by the background worker after each check). */

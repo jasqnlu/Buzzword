@@ -5,7 +5,7 @@ import type { Settings } from '../engine/types';
 import { isGlowing } from './game';
 import { sourcesFor } from './questions/index';
 import type { Question, QuestionMode, QuestionSource, Rng } from './questions/types';
-import { pick } from './rng';
+import { pick, shuffle } from './rng';
 import type { FlaggedMap, HiveState } from './types';
 
 export interface RoundQuestion { question: Question; mode: QuestionMode; targetRule: string; review: boolean }
@@ -17,6 +17,8 @@ export interface RoundOptions {
   settings: Settings;
   focusRule?: string;
   size?: number;
+  /** Today, YYYY-MM-DD: rules already answered right today go to the back. */
+  day?: string;
 }
 
 /** Rules where the answer is about spaces: typing them is no fun, so they're always picked or dragged. */
@@ -24,15 +26,22 @@ const NO_TYPING = new Set(['house.one-space']);
 
 const levelOf = (state: HiveState, id: string) => state.rules[id]?.level ?? 0;
 
-export function orderRules(ruleIds: string[], state: HiveState, flagged: FlaggedMap): string[] {
-  const glowing = ruleIds
+/**
+ * Glowing (newest flag first), then partly filled (lower first), then empty, then rules already
+ * answered right today (a cell only gains once a day), then full. Ties are shuffled with `rng`.
+ */
+export function orderRules(ruleIds: string[], state: HiveState, flagged: FlaggedMap, opts: { day?: string; rng?: Rng } = {}): string[] {
+  const ids = opts.rng ? shuffle(opts.rng, ruleIds) : ruleIds;
+  const glowing = ids
     .filter((id) => isGlowing(flagged[id], state.rules[id]))
     .sort((a, b) => flagged[b].lastFlagged - flagged[a].lastFlagged);
-  const rest = ruleIds.filter((id) => !glowing.includes(id));
-  const partial = rest.filter((id) => [1, 2].includes(levelOf(state, id))).sort((a, b) => levelOf(state, a) - levelOf(state, b));
+  const rest = ids.filter((id) => !glowing.includes(id));
+  const doneToday = (id: string) => opts.day !== undefined && state.rules[id]?.lastCorrectDay === opts.day;
+  const partial = rest.filter((id) => [1, 2].includes(levelOf(state, id)) && !doneToday(id)).sort((a, b) => levelOf(state, a) - levelOf(state, b));
   const empty = rest.filter((id) => levelOf(state, id) === 0);
+  const today = rest.filter((id) => [1, 2].includes(levelOf(state, id)) && doneToday(id));
   const full = rest.filter((id) => levelOf(state, id) === 3);
-  return [...glowing, ...partial, ...empty, ...full];
+  return [...glowing, ...partial, ...empty, ...today, ...full];
 }
 
 const singles = (id: string) => sourcesFor(id).filter((s) => s.ruleIds.length === 1);
@@ -56,7 +65,7 @@ export function buildRound(opts: RoundOptions): RoundQuestion[] {
     targets = Array.from({ length: size }, () => focusRule);
   } else {
     const full = known.filter((id) => levelOf(state, id) === 3);
-    const order = orderRules(known, state, flagged);
+    const order = orderRules(known, state, flagged, { day: opts.day, rng });
     const main = full.length ? size - 1 : size;
     targets = order.slice(0, main);
     if (full.length) {
