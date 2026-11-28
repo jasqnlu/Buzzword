@@ -181,6 +181,8 @@ The goal is collecting data, not training a model up front.
 
 ## Modes: Fix and Learn (Phase 2)
 
+> **Replaced by the Hive (Nov. 28, 2026).** Learning now happens in a separate, optional honeycomb game instead of quizzes on each card, so checks are never blocked. See [`docs/superpowers/specs/2026-11-28-hive-design.md`](superpowers/specs/2026-11-28-hive-design.md). The section below is kept for history.
+
 A toggle at the top of the sidebar switches modes. It's saved per person, and the EIC can turn Learn mode on by default for new staff.
 
 | | Fix mode | Learn mode |
