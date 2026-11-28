@@ -48,6 +48,8 @@ export interface CheckResult {
 export interface InitialState {
   settings: Settings;
   userEmail?: string;
+  /** Show the Hive links (extension and preview only; the Apps Script add-on leaves this out). */
+  hive?: boolean;
 }
 
 export function toCard(issue: Issue, text: string, status: CardIssue['status'], extra: Partial<CardIssue> = {}): CardIssue {

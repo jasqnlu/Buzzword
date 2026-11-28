@@ -2,6 +2,7 @@
 //   dist-extension/       the Chrome extension (load it unpacked from chrome://extensions)
 //   dist/                 the Apps Script add-on version (Code.js, Sidebar.html, appsscript.json)
 //   preview/index.html    a local preview: fake doc + floating bee (serve the folder and open it)
+//   preview/hive.html     the Hive game, saving to localStorage
 
 import { build } from 'esbuild';
 import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises';
@@ -63,6 +64,30 @@ ${fonts}
 </html>
 `,
 );
+
+// The Hive: Buzzword's honeycomb game, opened in its own tab. Also copied to preview/ for local testing.
+const hiveCss = (await readFile(r('src/hive/hive.css'), 'utf8')) + '\n' + beeCss;
+const hiveJs = await bundle('src/hive/main.ts', 'es2020');
+const hiveHtml = `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Hive · Buzzword</title>
+<link rel="icon" href="icons/bee-32.png">
+${fonts}
+<style>${hiveCss}</style>
+</head>
+<body>
+<main id="hive" class="hive"></main>
+<script src="hive.js"></script>
+</body>
+</html>
+`;
+await writeFile(r('dist-extension/hive.html'), hiveHtml);
+await writeFile(r('dist-extension/hive.js'), hiveJs);
+await writeFile(r('preview/hive.html'), hiveHtml.replace('href="icons/bee-32.png"', 'href="buzz-icon.svg"'));
+await writeFile(r('preview/hive.js'), hiveJs);
 
 // Icons: Buzz on a red circle, like the B logo. Rendered from SVG with macOS's sips.
 const { MASCOT_SVG } = await import('data:text/javascript,' + encodeURIComponent(
@@ -139,4 +164,4 @@ await writeFile(
     .replace('/*SIDEBAR_JS*/', () => appJs),
 );
 
-console.log(`Built dist-extension/ (ID ${config.extensionId}${config.webClientId ? '' : ', no web OAuth client ID yet'}), dist/ and preview/index.html`);
+console.log(`Built dist-extension/ (ID ${config.extensionId}${config.webClientId ? '' : ', no web OAuth client ID yet'}), dist/, preview/index.html and preview/hive.html`);

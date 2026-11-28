@@ -119,7 +119,7 @@ Corrected against the 58th edition (details in `ap-rule-notes.md`):
 | 3 | No date ordinals | Oct. 5th | Oct. 5 | Must not flag `27th Annual` |
 | 4 | Percent | *see open question* | | `45 percent` vs. `45%` (EIC decides). Never change a percentage at the start of a sentence; spell it out |
 | 5 | Times | 3:00 PM, 6pm | 3 p.m., 6 p.m. | Colon only with minutes |
-| 6 | State names in text | Burlingame, CA / Calif. | Burlingame, California | *See open question about dropping the state for local places* |
+| 6 | State names in text | Burlingame, CA / Calif. | Burlingame, California | *California places and AP stand-alone cities drop the state (`ap.state-not-needed`)* |
 | 7 | Money | 5 dollars | $5 | `5 cents` stays |
 | 8 | Addresses | 123 Main Street / 12 Oak Rd. | 123 Main St. / 12 Oak Road | Only Ave., Blvd., St. are shortened, and only with a number |
 | 9 | Word list | okay, towards, e-mail, health care, asylum-seeker | OK, toward, email, healthcare, asylum seeker | `towards` skips quotes; `e-book` keeps its hyphen |
@@ -180,6 +180,8 @@ The goal is collecting data, not training a model up front.
 - **Speed:** a full check of a 1,500-word story in about 2–3 seconds.
 
 ## Modes: Fix and Learn (Phase 2)
+
+> **Replaced by the Hive (Nov. 28, 2026).** Learning now happens in a separate, optional honeycomb game instead of quizzes on each card, so checks are never blocked. See [`docs/superpowers/specs/2026-11-28-hive-design.md`](superpowers/specs/2026-11-28-hive-design.md). The section below is kept for history.
 
 A toggle at the top of the sidebar switches modes. It's saved per person, and the EIC can turn Learn mode on by default for new staff.
 
@@ -262,7 +264,7 @@ Google Docs doesn't let add-ons act while you type, so checks run when you click
 
 - [ ] **Percent:** `45 percent` (The B guide) or `45%` (AP since 2019)? The guide calls the word form AP style, which is out of date.
 - [ ] **Filler words in quotes:** delete outright (house) or replace with an ellipsis (AP)?
-- [ ] **Local state names:** `Burlingame, CA` → `Burlingame, California` (AP) or just `Burlingame`?
+- [x] **Local state names:** `Burlingame, CA` → `Burlingame, California` (AP) or just `Burlingame`? *Decided Nov. 28: drop the state for California and AP stand-alone cities (`ap.state-not-needed`).*
 - [ ] **School name:** should `Burlingame High School graduate` become `Burlingame graduate`?
 - [ ] **`Dr.`:** medical doctors only (guide) or AP's wider list (dentists, vets, optometrists...)?
 - [ ] Does the advanced Docs service support suggestion requests yet, or do we call the API through `UrlFetchApp`? (Week 1 test.)

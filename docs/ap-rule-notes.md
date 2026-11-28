@@ -41,7 +41,8 @@ Legend: ✅ the spec rule is right · ⚠️ the spec rule needs a change · �
 
 ### 7. State names (`state names`) ✅ with a local twist
 - In body text, spell out state names, alone or after a city: `Burlingame, California`.
-- No state is needed if it's the same as the dateline. A student paper usually has no dateline, but for local stories naming the state may be unnecessary. House-style question for the EIC: `Burlingame, CA` → `Burlingame` or `Burlingame, California`?
+- No state is needed if it's the same as the dateline. **Decided Nov. 28:** The B drops the state for California places (`Santa Clara, Calif.,` → `Santa Clara`), rule `ap.state-not-needed`.
+- AP also lets major U.S. cities stand alone. Buzzword's list, **to verify against the Stylebook during the trial (ends ~Dec. 23)**: Atlanta, Baltimore, Boston, Chicago, Cincinnati, Cleveland, Dallas, Denver, Detroit, Honolulu, Houston, Indianapolis, Las Vegas, Los Angeles, Miami, Milwaukee, Minneapolis, New Orleans, New York, Oklahoma City, Philadelphia, Phoenix, Pittsburgh, St. Louis, Salt Lake City, San Antonio, San Diego, San Francisco, Seattle, Washington.
 - Abbreviations are OK in lists, tables, and **credit lines** (photo credits), so don't run this rule on the Photos table.
 - 🆕 Also catch the older abbreviations in body text: `Calif.` → `California`.
 

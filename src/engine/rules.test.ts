@@ -96,12 +96,35 @@ flags('redundant time', 'ap.time-redundant', ['The rally is at 10 a.m. this morn
 // ---------------------------------------------------------------- AP: places
 
 fixes('state names', [
-  ['She moved to Fresno, CA last year.', 'She moved to Fresno, California last year.'],
-  ['She moved to Fresno, Calif., last year.', 'She moved to Fresno, California, last year.'],
+  ['She moved to Reno, NV last year.', 'She moved to Reno, Nevada last year.'],
   ['He lives in Portland, Ore. He likes it.', 'He lives in Portland, Oregon. He likes it.'],
   ['The trip went to Austin, TX.', 'The trip went to Austin, Texas.'],
 ]);
-clean('state names', 'ap.state-names', ['Thanks, OK, we will.', 'Burlingame, California, is close.', 'He said, IN THE END, it worked.']);
+fixes('state not needed', [
+  ['The meet was held in Santa Clara, Calif., on Saturday.', 'The meet was held in Santa Clara on Saturday.'],
+  ['She moved to Fresno, CA last year.', 'She moved to Fresno last year.'],
+  ['Burlingame, California, is close.', 'Burlingame is close.'],
+  ['It is in Santa Clara, Calif. Burlingame is one of 24 teams.', 'It is in Santa Clara. Burlingame is one of 24 teams.'],
+  ['He moved to Chicago, Ill., in June.', 'He moved to Chicago in June.'],
+  ['They flew to Seattle, Washington.', 'They flew to Seattle.'],
+  ['They moved to St. Louis, Mo., in May.', 'They moved to St. Louis in May.'],
+]);
+clean('state not needed: real information stays', 'ap.state-not-needed', [
+  'Students came from Oregon, California and Nevada.',
+  'Teams from Arizona, California, Texas and Utah came.',
+  'The crash was reported by Officer Ana Ruiz, California Highway Patrol spokesperson.',
+  'She grew up in Cleveland, Tennessee, and moved here.',
+  'They live in Phoenix, Oregon, now.',
+  'He moved to North Las Vegas, Nevada, in May.',
+  'The bridge to East St. Louis, Illinois, was closed.',
+  'They flew to Seattle, Washington and Oregon.',
+]);
+fixes('state names after a look-alike city', [
+  ['She grew up in Cleveland, Tenn., and moved here.', 'She grew up in Cleveland, Tennessee, and moved here.'],
+]);
+clean('state not needed in quotes', 'ap.state-not-needed', ['“I grew up in Fresno, California,” Brooks said.']);
+clean('state not needed elsewhere', 'ap.state-not-needed', ['She moved to Reno, Nevada.', 'Thanks, OK, we will.']);
+clean('state names', 'ap.state-names', ['Thanks, OK, we will.', 'He said, IN THE END, it worked.', 'She moved to Fresno, Calif., last year.']);
 
 fixes('addresses', [
   ['The shop is at 123 Main Street.', 'The shop is at 123 Main St.'],

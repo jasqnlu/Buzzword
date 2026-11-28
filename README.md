@@ -14,7 +14,8 @@ Click **Check whole story** (or select text and click **Check selection**). Buzz
 | `src/engine/` | The rule engine. Pure TypeScript, no Google calls. `rules/ap.ts` and `rules/house.ts` are the two rule packs. |
 | `src/server/` | Apps Script code. `flatten.ts` and `plan.ts` are pure (tested). `main.ts` talks to Google Docs. |
 | `src/sidebar/` | The sidebar UI and Buzz the bee (`mascot.ts`). |
-| `preview/` | A local preview with a fake doc, running the real engine on the jazz festival draft. |
+| `src/hive/` | The Hive: a honeycomb game for learning every rule by heart (question bank, rounds, sounds, board). |
+| `preview/` | A local preview with a fake doc, running the real engine on a made-up robotics story, plus the Hive. |
 | `dist/` | Build output that gets pushed to Apps Script. Don't edit. |
 
 ## Commands
@@ -27,6 +28,8 @@ npm run push        # build, then push dist/ to Apps Script with clasp
 ```
 
 **Preview without Google:** run `npm run build`, then serve the folder (`cd preview && python3 -m http.server 4178`) and open http://127.0.0.1:4178/. Click **Check whole story**, then use **Accept all**, **Reject all** or each suggestion's ✓ and ✕, and check again.
+
+**The Hive:** open http://127.0.0.1:4178/hive.html (or click **Visit the hive 🍯** in the preview panel). Each rule is a honeycomb cell that fills a third per day you answer it right; rules your checks flagged glow red and come first. In the preview, progress is saved in the browser's localStorage. Add `?rule=ap.times` to practice one rule.
 
 ## Trying it in Google Docs (first time)
 

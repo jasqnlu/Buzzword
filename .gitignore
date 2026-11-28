@@ -2,9 +2,12 @@ node_modules/
 dist/
 .playwright-mcp/
 preview/index.html
+preview/hive.html
+preview/hive.js
 extension-key.pem
 dist-extension/
 preview/buzz-icon.svg
 release/
 *.zip
 .DS_Store
+.superpowers/
