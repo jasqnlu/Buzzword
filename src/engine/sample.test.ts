@@ -18,7 +18,7 @@ it('sample draft: shows a spread of rules', () => {
     'house.grade-names | Junior -> junior',
     'house.honorifics | Mr. Theo -> (flag)',
     'house.says | says -> said',
-    'ap.state-names | Calif. -> California.',
+    'ap.state-not-needed | , Calif -> ',
     'house.school-name | Burlingame High School -> Burlingame',
     'house.said-order |  said senior Maya Brooks ->  senior Maya Brooks said',
     'house.more-than | over  -> more than ',

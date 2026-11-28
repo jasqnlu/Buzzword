@@ -198,12 +198,65 @@ export const apStates: Rule = {
   id: 'ap.state-names', pack: 'ap', category: 'Places', title: 'Spell out the state',
   safe: true, inQuotes: 'apply',
   reason: 'In story text, spell out state names after a city.',
-  why: 'Write Burlingame, California, not Burlingame, CA or Burlingame, Calif. Abbreviations are only for lists, tables and photo credits.',
+  why: 'Write Reno, Nevada, not Reno, NV or Reno, Nev. Abbreviations are only for lists, tables and photo credits. (For California places and big cities like Chicago, leave the state out.)',
   find(ctx) {
     return regexHits(ctx, STATE_RE, (m) => {
       const abbr = m[2];
+      // "State not needed" removes these instead (outside quotes, where it applies).
+      if (stateNotNeeded(m[1], STATE_LOOKUP[abbr]) && !ctx.inQuote(m.index)) return null;
       const start = m.index + m[0].length - abbr.length;
       return fixPeriods(ctx, { start, end: start + abbr.length, replacement: STATE_LOOKUP[abbr] });
+    });
+  },
+};
+
+// The B is a California paper, so California places don't need the state.
+export const HOME_STATE = 'California';
+
+/** U.S. cities AP lets stand alone in a story, without a state. Verify against the Stylebook. */
+export const STANDALONE_CITIES = [
+  'Atlanta', 'Baltimore', 'Boston', 'Chicago', 'Cincinnati', 'Cleveland', 'Dallas', 'Denver', 'Detroit',
+  'Honolulu', 'Houston', 'Indianapolis', 'Las Vegas', 'Los Angeles', 'Miami', 'Milwaukee', 'Minneapolis',
+  'New Orleans', 'New York', 'Oklahoma City', 'Philadelphia', 'Phoenix', 'Pittsburgh', 'St. Louis',
+  'Salt Lake City', 'San Antonio', 'San Diego', 'San Francisco', 'Seattle', 'Washington',
+];
+
+const FULL_STATES = [
+  'Alabama', 'Alaska', 'Arizona', 'Arkansas', 'California', 'Colorado', 'Connecticut', 'Delaware', 'Florida',
+  'Georgia', 'Hawaii', 'Idaho', 'Illinois', 'Indiana', 'Iowa', 'Kansas', 'Kentucky', 'Louisiana', 'Maine',
+  'Maryland', 'Massachusetts', 'Michigan', 'Minnesota', 'Mississippi', 'Missouri', 'Montana', 'Nebraska',
+  'Nevada', 'New Hampshire', 'New Jersey', 'New Mexico', 'New York', 'North Carolina', 'North Dakota', 'Ohio',
+  'Oklahoma', 'Oregon', 'Pennsylvania', 'Rhode Island', 'South Carolina', 'South Dakota', 'Tennessee', 'Texas',
+  'Utah', 'Vermont', 'Virginia', 'Washington', 'West Virginia', 'Wisconsin', 'Wyoming',
+];
+
+/** Is the state after this city unnecessary? `city` may carry leading words ("In Chicago"). */
+export function stateNotNeeded(city: string, stateFullName: string): boolean {
+  if (stateFullName === HOME_STATE) return true;
+  return STANDALONE_CITIES.some((c) => city === c || city.endsWith(` ${c}`));
+}
+
+const ANY_STATE: Record<string, string> = { ...STATE_LOOKUP, ...Object.fromEntries(FULL_STATES.map((n) => [n, n])) };
+const anyStateAlt = Object.keys(ANY_STATE).sort((a, b) => b.length - a.length).map(escapeRe).join('|');
+const NOT_NEEDED_RE = new RegExp(
+  `\\b((?:[A-Z][a-z]+[ -])*St\\. Louis|[A-Z][a-z]+(?:[ -][A-Z][a-z]+){0,2}),[ \\u00a0]+(${anyStateAlt})(?=[\\s,;:)”"]|\\.(?![A-Za-z])|$)`,
+  'g',
+);
+
+export const apStateNotNeeded: Rule = {
+  id: 'ap.state-not-needed', pack: 'ap', category: 'Places', title: 'State not needed',
+  safe: true, inQuotes: 'skip',
+  reason: 'Leave out the state for California places and big cities readers already know.',
+  why: 'Our readers know Santa Clara is in California, so write “in Santa Clara,” not “in Santa Clara, Calif.” The same goes for big cities like Chicago or Seattle. Other places keep the state, spelled out: Reno, Nevada.',
+  find(ctx) {
+    return regexHits(ctx, NOT_NEEDED_RE, (m) => {
+      const [, city, state] = m;
+      if (!stateNotNeeded(city, ANY_STATE[state])) return null;
+      const start = m.index + city.length; // the comma before the state
+      let end = m.index + m[0].length;
+      if (ctx.text[end] === ',') end += 1; // "Santa Clara, Calif., on" -> "Santa Clara on"
+      else if (state.endsWith('.') && ctx.endsSentence(end)) end -= 1; // keep the sentence's period
+      return { start, end, replacement: '' };
     });
   },
 };
@@ -361,6 +414,6 @@ export const apSlang: Rule = {
 };
 
 export const AP_RULES: Rule[] = [
-  apMonths, apPercent, apTimes, apTimeNoHalf, apTimeRedundant, apStates, apMoney, apAddresses,
+  apMonths, apPercent, apTimes, apTimeNoHalf, apTimeRedundant, apStates, apStateNotNeeded, apMoney, apAddresses,
   apOK, apToward, apEmail, apHealthcare, apAsylum, apEllipsis, apQuoteEllipsis, apSlang,
 ];
