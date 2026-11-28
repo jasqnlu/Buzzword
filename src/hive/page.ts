@@ -9,6 +9,7 @@ import { chromeSync, loadHive, localKV, saveHive, type KeyValue } from './store'
 import type { FlaggedMap, HiveState } from './types';
 
 export interface HiveApp {
+  root: HTMLElement;
   kv: KeyValue;
   state: HiveState;
   flagged: FlaggedMap;
@@ -31,6 +32,7 @@ export async function boot(root: HTMLElement): Promise<void> {
   const kv = hasChromeStorage ? chromeSync : localKV();
   const loaded = await loadHive(kv, ruleIds).catch(() => null);
   const app: HiveApp = {
+    root,
     kv,
     state: loaded?.state ?? (await import('./game')).emptyState(),
     flagged: loaded?.flagged ?? {},
