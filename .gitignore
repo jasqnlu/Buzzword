@@ -8,3 +8,4 @@ preview/buzz-icon.svg
 release/
 *.zip
 .DS_Store
+.superpowers/
