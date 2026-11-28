@@ -5,6 +5,8 @@ import { DATE_SOURCES } from './dates';
 import { NUMBER_SOURCES } from './numbers';
 import { PEOPLE_SOURCES } from './people';
 import { PLACE_SOURCES } from './places';
+import { PUNCTUATION_SOURCES } from './punctuation';
+import { QUOTE_SOURCES } from './quotes';
 import { SPORT_SOURCES } from './sports';
 import { TIME_SOURCES } from './times';
 import type { QuestionSource } from './types';
@@ -18,6 +20,8 @@ export const BANK: QuestionSource[] = [
   ...PEOPLE_SOURCES,
   ...WORDING_SOURCES,
   ...SPORT_SOURCES,
+  ...QUOTE_SOURCES,
+  ...PUNCTUATION_SOURCES,
   ...COMBO_SOURCES,
 ];
 

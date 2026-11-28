@@ -6,7 +6,8 @@ import { check } from '../../engine/engine';
 import { DEFAULT_SETTINGS, type Settings } from '../../engine/types';
 import { fillSentence, normalizeAnswer } from '../grade';
 import { seededRng } from '../rng';
-import { BANK } from './index';
+import { RULE_INFO } from '../../engine/engine';
+import { BANK, sourcesFor } from './index';
 
 const SETTINGS: Settings[] = [DEFAULT_SETTINGS, { ...DEFAULT_SETTINGS, percentStyle: 'symbol', fillerStyle: 'ellipsis' }];
 const SEEDS = [1, 2, 3, 4, 5, 6, 7, 8];
@@ -27,7 +28,7 @@ describe.each(BANK.map((s) => [s.id, s] as const))('%s', (_id, source) => {
       expect(slot.options.length, `${slot.ruleId} options`).toBeGreaterThanOrEqual(2);
       expect(new Set(slot.options).size, `${slot.ruleId} options are distinct`).toBe(slot.options.length);
       for (const opt of slot.options) {
-        expect(slot.answers.map((a) => normalizeAnswer(a, a)), `option "${opt}" must not be an answer`).not.toContain(normalizeAnswer(opt, slot.answers[0]));
+        expect(slot.answers.map((a) => normalizeAnswer(a, a, slot.ruleId)), `option "${opt}" must not be an answer`).not.toContain(normalizeAnswer(opt, slot.answers[0], slot.ruleId));
         if (!source.unflaggableOptions) {
           const values = q.slots.map((s, j) => (j === i ? opt : s.answers[0]));
           const f = fillSentence(q, values);
@@ -45,4 +46,16 @@ it('has multi-slot questions for fill-the-blanks', () => {
 it('uses only made-up names', () => {
   const text = BANK.flatMap((s) => [1, 2, 3].map((n) => fillSentence(s.make(seededRng(n), DEFAULT_SETTINGS), []).text)).join(' ');
   for (const real of ['Kilponen', 'Kendall', 'Yamamoto', 'Gallagher', 'Lugerner', 'Elena Yu']) expect(text).not.toContain(real);
+});
+
+it('covers every rule the engine knows', () => {
+  for (const id of Object.keys(RULE_INFO)) expect(sourcesFor(id).length, id).toBeGreaterThan(0);
+});
+
+it('has at least 5 distinct questions per rule', () => {
+  for (const id of Object.keys(RULE_INFO)) {
+    const seen = new Set(sourcesFor(id).flatMap((s) => Array.from({ length: 12 }, (_, n) =>
+      fillSentence(s.make(seededRng(n + 1), DEFAULT_SETTINGS), []).text)));
+    expect(seen.size, id).toBeGreaterThanOrEqual(5);
+  }
 });

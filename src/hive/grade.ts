@@ -5,13 +5,15 @@ import { check } from '../engine/engine';
 import type { Settings } from '../engine/types';
 import type { Question } from './questions/types';
 
+/** Rules where the spaces are the point, so extra spaces aren't forgiven. */
+const SPACING_RULES = new Set(['house.one-space']);
+
 /** Forgive spacing, curly quotes and a sentence period the answer doesn't have. Case still matters. */
-export function normalizeAnswer(typed: string, expected: string): string {
+export function normalizeAnswer(typed: string, expected: string, ruleId?: string): string {
   let s = typed
     .replace(/[“”]/g, '"')
-    .replace(/[‘’]/g, "'")
-    .replace(/\s+/g, ' ')
-    .trim();
+    .replace(/[‘’]/g, "'");
+  s = ruleId && SPACING_RULES.has(ruleId) ? s.trim() : s.replace(/\s+/g, ' ').trim();
   if (s.endsWith('.') && !expected.trim().endsWith('.')) s = s.slice(0, -1).trimEnd();
   return s;
 }
@@ -43,7 +45,7 @@ export interface SlotResult {
 export function gradeSlot(q: Question, slot: number, value: string, settings: Settings): SlotResult {
   const s = q.slots[slot];
   const expected = s.answers[0];
-  if (s.answers.some((a) => normalizeAnswer(value, a) === normalizeAnswer(a, a))) return { correct: true, expected };
+  if (s.answers.some((a) => normalizeAnswer(value, a, s.ruleId) === normalizeAnswer(a, a, s.ruleId))) return { correct: true, expected };
 
   const values = q.slots.map((other, i) => (i === slot ? value.trim() : other.answers[0]));
   const { text, ranges } = fillSentence(q, values);

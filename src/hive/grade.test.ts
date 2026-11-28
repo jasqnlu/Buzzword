@@ -53,3 +53,9 @@ it('pick and shuffle use the rng', () => {
   expect(pick(seededRng(1), ['only'])).toBe('only');
   expect(shuffle(seededRng(2), [1, 2, 3, 4]).sort()).toEqual([1, 2, 3, 4]);
 });
+it('counts spaces for the one-space rule', () => {
+  const sq: Question = { id: 's', parts: ['The fair ended ', 0, ' stayed late.'], slots: [
+    { ruleId: 'house.one-space', wrong: 'early.  Students', answers: ['early. Students'], options: ['early.  Students', 'early.   Students'] }] };
+  expect(gradeSlot(sq, 0, 'early.  Students', S).correct).toBe(false);
+  expect(gradeSlot(sq, 0, 'early. Students', S).correct).toBe(true);
+});
