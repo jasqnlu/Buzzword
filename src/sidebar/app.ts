@@ -32,6 +32,8 @@ const state = {
   view: { kind: 'start' } as View,
   settings: { percentStyle: 'word', fillerStyle: 'delete' } as Settings,
   hasSelection: false,
+  /** Show the Hive links (the extension and the preview, not the Apps Script add-on). */
+  hive: false,
   collapsed: new Set<string>(['suggested']),
 };
 
@@ -65,6 +67,7 @@ function render() {
         ${busy && v.mode === 'selection' ? 'Checking the selection…' : 'Check selection'}
       </button>
       ${state.hasSelection ? '' : '<p class="btn-hint" id="sel-hint">Select some text in the doc to check just that part.</p>'}
+      ${state.hive ? '<button class="btn btn-hive" data-act="visit-hive">Visit the hive 🍯</button>' : ''}
     </div>
 
     <div aria-live="polite">${renderStatus(v)}</div>
@@ -163,6 +166,7 @@ function card(c: CardIssue, key: string, i: number): string {
       <button class="link" data-act="show">${IS_POPUP ? 'Find in doc' : 'Show in doc'}</button>
       ${canSuggest ? '<button class="link link-strong" data-act="suggest">Suggest this fix</button>' : ''}
       ${c.status === 'flag' ? '<button class="link" data-act="ignore">Ignore</button>' : ''}
+      ${state.hive ? '<button class="link" data-act="practice">Practice this rule 🐝</button>' : ''}
     </div>
   </li>`;
 }
@@ -228,6 +232,7 @@ document.addEventListener('click', async (event) => {
   const act = btn.dataset.act;
   if (act === 'check-story') return runCheck('story');
   if (act === 'check-selection') return runCheck('selection');
+  if (act === 'visit-hive') return void call('openHive').catch(() => undefined);
   if (act === 'toggle') {
     const key = btn.dataset.key!;
     if (state.collapsed.has(key)) state.collapsed.delete(key);
@@ -248,6 +253,10 @@ document.addEventListener('click', async (event) => {
   const c = cards[Number(li.dataset.i)];
   if (!c) return;
 
+  if (act === 'practice') {
+    void call('openHive', c.ruleId).catch(() => undefined);
+    return;
+  }
   if (act === 'show') {
     // The add-on selects the text (true). The extension can't, so it copies it and returns how to find it.
     const found = await call<boolean | string>('showInDoc', c).catch(() => false);
@@ -329,6 +338,7 @@ async function start() {
   try {
     const init = await call<InitialState>('getInitialState');
     state.settings = init.settings;
+    state.hive = init.hive === true;
     render();
   } catch {
     /* keep defaults */

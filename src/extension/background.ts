@@ -6,6 +6,7 @@ import { DEFAULT_SETTINGS, type Settings } from '../engine/types';
 import { findTextRange, textAt, type DocsDocument } from '../server/flatten';
 import { EMPTY_STORE, buildSuggestRequests, collectSuggestionIds, finishCheck, planCheck, type DocStore } from '../server/plan';
 import type { CardIssue, CheckMode, CheckResult, InitialState } from '../shared/types';
+import { addFlags, chromeSync } from '../hive/store';
 import { clearToken, getToken } from './auth';
 
 /** The "Web application" OAuth client ID, put in by scripts/build.mjs from extension.config.json. */
@@ -17,7 +18,7 @@ type Handler = (docId: string, ...args: any[]) => Promise<unknown>;
 
 const handlers: Record<string, Handler> = {
   async getInitialState(): Promise<InitialState> {
-    return { settings: await loadSettings() };
+    return { settings: await loadSettings(), hive: true };
   },
 
   async saveSettings(_docId, settings: Settings): Promise<Settings> {
@@ -45,6 +46,8 @@ const handlers: Record<string, Handler> = {
       }
       const { result, store } = finishCheck(plan, ids, mode, new Date());
       await saveStore(docId, store);
+      // Feed the Hive: which rules came up (rule ids only, never text). A failure here mustn't fail the check.
+      await addFlags(chromeSync, [...result.suggested, ...result.flags].map((c) => c.ruleId), Date.now()).catch(() => undefined);
       return result;
     });
   },
@@ -64,6 +67,11 @@ const handlers: Record<string, Handler> = {
     store.tracked.push({ i: ids, f: card.fp, r: card.ruleId });
     await saveStore(docId, store);
     return { ...card, status: 'suggested' };
+  },
+
+  async openHive(_docId, ruleId?: string): Promise<void> {
+    const page = ruleId ? `hive.html?rule=${encodeURIComponent(ruleId)}` : 'hive.html';
+    await chrome.tabs.create({ url: chrome.runtime.getURL(page) });
   },
 
   async ignoreFlag(docId, fp: string): Promise<void> {

@@ -6,6 +6,7 @@ import { SAMPLE_DRAFT } from '../src/engine/fixtures/sample';
 import { DEFAULT_SETTINGS, type Settings } from '../src/engine/types';
 import type { DocsDocument, DocsStructuralElement } from '../src/server/flatten';
 import { EMPTY_STORE, collectSuggestionIds, finishCheck, planCheck, type DocStore } from '../src/server/plan';
+import { addFlags, localKV } from '../src/hive/store';
 import type { CardIssue, CheckMode } from '../src/shared/types';
 import { createLauncher } from '../src/extension/launcher';
 
@@ -114,6 +115,7 @@ function runCheck(mode: CheckMode) {
   const { result, store } = finishCheck(plan, collectSuggestionIds(response, plan.owners, plan.toSuggest.length), mode, new Date());
   model.store = store;
   renderDoc();
+  void addFlags(localKV(), [...result.suggested, ...result.flags].map((c) => c.ruleId), Date.now()).catch(() => undefined);
   return result;
 }
 
@@ -175,9 +177,14 @@ document.addEventListener('click', (e) => {
 // ------------------------------------------------------------------ google.script.run stand-in
 
 const server: Record<string, (...args: any[]) => unknown> = {
-  getInitialState: () => ({ settings: model.settings }),
+  getInitialState: () => ({ settings: model.settings, hive: true }),
   hasSelection: () => storySelection() !== null,
-  saveSettings: (s: Settings) => (model.settings = { ...model.settings, ...s }),
+  saveSettings: (s: Settings) => {
+    model.settings = { ...model.settings, ...s };
+    void localKV().set('settings', model.settings).catch(() => undefined);
+    return model.settings;
+  },
+  openHive: (ruleId?: string) => { window.open(ruleId ? `hive.html?rule=${encodeURIComponent(ruleId)}` : 'hive.html', '_blank'); },
   runCheck: (mode: CheckMode) => runCheck(mode),
   ignoreFlag: (fp: string) => { model.store.ignored.push(fp); },
   suggestOne: (card: CardIssue) => {

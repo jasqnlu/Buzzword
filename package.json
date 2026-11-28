@@ -1,6 +1,6 @@
 {
   "name": "buzzword",
-  "version": "0.1.2",
+  "version": "0.2.0",
   "private": true,
   "description": "AP and house style checker for The Burlingame B, as a Google Docs add-on",
   "type": "module",
