@@ -175,7 +175,7 @@ export const houseBlueDevils: Rule = {
 const SPORTS = 'basketball|soccer|volleyball|tennis|golf|water[ \\u00a0]polo|swim(?:ming)?|cross[ \\u00a0]country|track|lacrosse|wrestling|badminton|softball|baseball|field[ \\u00a0]hockey|flag[ \\u00a0]football|football|diving|team|teams|varsity|JV';
 export const houseMensWomens: Rule = {
   id: 'house.mens-womens', pack: 'house', category: 'Sports', title: 'Men’s and women’s',
-  safe: true, inQuotes: 'skip',
+  safe: false, inQuotes: 'skip',
   reason: 'Teams are men’s and women’s, not boys and girls.',
   why: 'Write women’s soccer, not girls soccer. Don’t forget the apostrophe.',
   find(ctx) {
@@ -314,7 +314,7 @@ export const houseStutter: Rule = {
 
 export const houseMoreThan: Rule = {
   id: 'house.more-than', pack: 'house', category: 'Numbers', title: '“More than” with numbers',
-  safe: true, inQuotes: 'skip',
+  safe: false, inQuotes: 'skip',
   reason: 'Use more than, not over, with numbers.',
   why: 'Write the team won more than 20 games. Over is for places: the ball flew over the fence.',
   find(ctx) {

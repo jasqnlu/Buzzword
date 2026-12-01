@@ -1,3 +1,4 @@
+import { isUncertain } from './certainty';
 import { createContext } from './context';
 import { AP_RULES } from './rules/ap';
 import { AP_MORE_RULES } from './rules/ap-more';
@@ -44,7 +45,7 @@ export function check(text: string, options: CheckOptions = {}): Issue[] {
         pack: info.pack,
         category: info.category,
         title: info.title,
-        safe: info.safe && hit.replacement !== undefined,
+        safe: info.safe && hit.replacement !== undefined && !isUncertain(ctx, info.id, hit),
         reason: info.reason,
         why: info.why,
         start: hit.start,

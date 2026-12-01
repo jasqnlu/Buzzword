@@ -41,6 +41,8 @@ export interface Hit {
   replacement?: string;
   /** Override the rule's id (one matcher can report several related rules). */
   ruleId?: string;
+  /** The rule isn't sure about this one: show a card, never a suggestion. */
+  uncertain?: boolean;
   /** Extra hint for sidebar-only flags, e.g. "Add a.m. or p.m." */
   hint?: string;
 }

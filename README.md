@@ -26,8 +26,8 @@
 
 Click the bee in any Google Doc, then click **Check whole story**.
 
-- **✏️ Fixes show up as real suggestions.** Safe fixes are added as ordinary Google Docs suggestions, so you accept or reject each one the way you already do. Buzzword never edits your text on its own.
-- **🙋 The tricky ones are left to you.** Anything that needs a person, like *Mr. Park* or *Room 112*, gets a card explaining the rule, with **Find in doc**, **Ignore** and **Why?**.
+- **✏️ Fixes show up as real suggestions.** Only fixes Buzzword is sure about are added as ordinary Google Docs suggestions, so you accept or reject each one the way you already do. Buzzword never edits your text on its own.
+- **🙋 The tricky ones are left to you.** Anything that might be a false alarm or needs a person, like *Mr. Park* or *Room 112*, gets a card explaining the rule, with **Find in doc**, **Ignore** and **Why?**.
 - **📰 It knows the whole style guide.** 55 rules from the AP Stylebook (58th edition) and *The B*'s own guide: dates, times, numbers, places, people, quotes, punctuation, sports and word choice.
 - **🧠 It reads the context.** For example, it drops the state after California cities (*Santa Clara, ~~Calif.,~~*) but spells it out elsewhere (*Reno, Nevada*). It also leaves word choice alone inside quotes, so speakers keep their own words.
 - **🔒 It stays private.** Buzzword uses rules, not AI. Your text is checked in your browser and goes only to Google's own Docs API. Buzzword has no server. See the [privacy policy](PRIVACY.md).
@@ -111,6 +111,7 @@ npm run push        # build, then push dist/ to Apps Script with clasp
 
 ### Adding or changing a rule
 
+1. Start with `safe: false` (an alert). Only make it a suggestion after adding realistic correct sentences to `src/engine/fixtures/correct.ts`.
 1. Add the rule to `src/engine/rules/ap.ts` or `src/engine/rules/house.ts`, and to that file's rule list at the bottom.
 2. Set `safe: true` only if the fix is always right. Otherwise set `safe: false`, and the rule shows as a card in the panel.
 3. Set `inQuotes`: `apply` for formatting (dates, numbers), `skip` for word choice, `only` for quote-only rules.

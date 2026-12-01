@@ -48,6 +48,8 @@ export function fixPeriods(ctx: TextContext, hit: Hit): Hit {
   if (replacement.endsWith('.') && ctx.text[end] === '.') {
     end += 1; // swallow the sentence's period into the abbreviation's
   } else if (original.endsWith('.') && !replacement.endsWith('.') && ctx.endsSentence(hit.end)) {
+    // Before a capital, the period may end the sentence ("Calif. Then") or not ("12 a.m. Monday").
+    if (/^[ \t\u00a0]+[A-Z“"]/.test(ctx.text.slice(hit.end))) return { ...hit, end, replacement: /^[ \t\u00a0]+(?:Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day/.test(ctx.text.slice(hit.end)) ? replacement : `${replacement}.`, uncertain: true };
     replacement += '.';
   }
   return { ...hit, end, replacement };

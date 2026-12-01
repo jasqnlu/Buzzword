@@ -2,7 +2,8 @@
 // reads the doc through the Docs API, runs the rule engine, and creates suggestions.
 // Same planning code as the Apps Script add-on (src/server/plan.ts).
 
-import { DEFAULT_SETTINGS, type Settings } from '../engine/types';
+import type { Settings } from '../engine/types';
+import { readSettings, storedSettings } from '../shared/settings';
 import { findTextRange, textAt, type DocsDocument } from '../server/flatten';
 import { EMPTY_STORE, buildSuggestRequests, collectSuggestionIds, finishCheck, planCheck, type DocStore } from '../server/plan';
 import type { CardIssue, CheckMode, CheckResult, InitialState } from '../shared/types';
@@ -22,11 +23,8 @@ const handlers: Record<string, Handler> = {
   },
 
   async saveSettings(_docId, settings: Settings): Promise<Settings> {
-    const clean: Settings = {
-      percentStyle: settings.percentStyle === 'word' ? 'word' : 'symbol',
-      fillerStyle: settings.fillerStyle === 'ellipsis' ? 'ellipsis' : 'delete',
-    };
-    await chrome.storage.sync.set({ settings: clean });
+    const clean = readSettings(storedSettings(settings));
+    await chrome.storage.sync.set({ settings: storedSettings(settings) });
     return clean;
   },
 
@@ -139,7 +137,7 @@ async function callDocs(method: 'GET' | 'POST', path: string, body?: unknown, re
 
 async function loadSettings(): Promise<Settings> {
   const { settings } = await chrome.storage.sync.get('settings');
-  return { ...DEFAULT_SETTINGS, ...(settings ?? {}) };
+  return readSettings(settings);
 }
 
 async function loadStore(docId: string): Promise<DocStore> {

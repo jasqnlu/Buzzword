@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { check, fixAll, RULE_INFO } from './index';
+import { applySafeFixes } from './engine';
+import { CORRECT_SENTENCES } from './fixtures/correct';
 import type { Settings } from './types';
 
 const ids = (text: string, settings?: Partial<Settings>) => check(text, { settings }).map((i) => i.ruleId);
@@ -88,7 +90,6 @@ fixes('times', [
   ['It ends at 9 AM sharp.', 'It ends at 9 a.m. sharp.'],
   ['Lunch is at 12 p.m. on Friday.', 'Lunch is at noon on Friday.'],
   ['Lunch is at 12:00 PM.', 'Lunch is at noon.'],
-  ['The lock-in ends at 12 a.m.', 'The lock-in ends at midnight.'],
   ['Meet at 12 noon.', 'Meet at noon.'],
 ]);
 clean('times', 'ap.times', ['It starts at 3 p.m. and ends at 4:30 p.m.', 'It ran 9 a.m. to 5 p.m.', 'I am 5 feet tall.']);
@@ -98,20 +99,6 @@ flags('redundant time', 'ap.time-redundant', ['The rally is at 10 a.m. this morn
 
 // ---------------------------------------------------------------- AP: places
 
-fixes('state names', [
-  ['She moved to Reno, NV last year.', 'She moved to Reno, Nevada last year.'],
-  ['He lives in Portland, Ore. He likes it.', 'He lives in Portland, Oregon. He likes it.'],
-  ['The trip went to Austin, TX.', 'The trip went to Austin, Texas.'],
-]);
-fixes('state not needed', [
-  ['The meet was held in Santa Clara, Calif., on Saturday.', 'The meet was held in Santa Clara on Saturday.'],
-  ['She moved to Fresno, CA last year.', 'She moved to Fresno last year.'],
-  ['Burlingame, California, is close.', 'Burlingame is close.'],
-  ['It is in Santa Clara, Calif. Burlingame is one of 24 teams.', 'It is in Santa Clara. Burlingame is one of 24 teams.'],
-  ['He moved to Chicago, Ill., in June.', 'He moved to Chicago in June.'],
-  ['They flew to Seattle, Washington.', 'They flew to Seattle.'],
-  ['They moved to St. Louis, Mo., in May.', 'They moved to St. Louis in May.'],
-]);
 clean('state not needed: real information stays', 'ap.state-not-needed', [
   'Students came from Oregon, California and Nevada.',
   'Teams from Arizona, California, Texas and Utah came.',
@@ -185,15 +172,21 @@ clean('serial comma', 'ap.serial-comma', [
 ]);
 flags('seasons', 'ap.seasons', ['It opens in the Fall.', 'It opens in Spring 2027.']);
 clean('seasons', 'ap.seasons', ['It opens in the fall.', 'She watched the Winter Olympics.', 'Tickets for the Winter Formal sold out.', 'Fall is here.']);
-fixes('closed-up words and spellings', [
-  ['Child care costs rose.', 'Childcare costs rose.'],
-  ['The day-care center closed.', 'The daycare center closed.'],
-  ['She said it was alright.', 'She said it was all right.'],
-  ['They visited the farmer’s market.', 'They visited the farmers market.'],
-  ['He found it on the Internet.', 'He found it on the internet.'],
-  ['Put away your cell phones.', 'Put away your cellphones.'],
-  ['They sold t-shirts and barbeque.', 'They sold T-shirts and barbecue.'],
-]);
+// Cards only until each one is checked in the Stylebook (docs/ap-rule-notes.md).
+describe('closed-up words and spellings (cards)', () => {
+  it.each([
+    ['ap.childcare', 'Child care costs rose.', 'Childcare'],
+    ['ap.childcare', 'The day-care center closed.', 'daycare'],
+    ['ap.spelling', 'She said it was alright.', 'all right'],
+    ['ap.spelling', 'They visited the farmer’s market.', 'farmers market'],
+    ['ap.spelling', 'He found it on the Internet.', 'internet'],
+    ['ap.spelling', 'Put away your cell phones.', 'cellphone'],
+    ['ap.spelling', 'They sold t-shirts.', 'T-shirt'],
+    ['ap.spelling', 'They sold barbeque.', 'barbecue'],
+  ])('%s: %s', (id, text, replacement) => {
+    expect(check(text).find((i) => i.ruleId === id)).toMatchObject({ safe: false, replacement });
+  });
+});
 clean('spelling', 'ap.spelling', ['They sold T-shirts.', 'She studies the Internet Archive.', 'All right, we will go.', 'Internet access is free.']);
 
 // ---------------------------------------------------------------- House: people
@@ -202,7 +195,6 @@ fixes('class years', [
   ['The 10th graders won.', 'The sophomores won.'],
   ['Every 12th grader voted.', 'Every senior voted.'],
   ['Ninth graders arrive first.', 'Freshmen arrive first.'],
-  ['The award went to Junior Sam Ortega.', 'The award went to junior Sam Ortega.'],
 ]);
 clean('class years', 'house.grade-names', [
   'Sophomore Vice President Ana Ruiz spoke.',
@@ -212,7 +204,6 @@ clean('class years', 'house.grade-names', [
 ]);
 
 fixes('vice principal, adviser, website', [
-  ['The assistant principal spoke.', 'The vice principal spoke.'],
   ['Ask the vice-principal.', 'Ask the vice principal.'],
   ['Our advisor approved it.', 'Our adviser approved it.'],
   ['Check the web site.', 'Check the website.'],
@@ -227,13 +218,7 @@ flags('room number', 'house.room-number', ['The club meets in Room A-112.']);
 
 fixes('sports', [
   ['The junior varsity team won.', 'The JV team won.'],
-  ['The J.V. team won.', 'The JV team won.'],
-  ['She made the Varsity team.', 'She made the varsity team.'],
   ['“We were ready,” baseball Head Coach Dan Ariola said.', '“We were ready,” baseball head coach Dan Ariola said.'],
-  ['The Blue Devil’s won again.', 'The Blue Devils won again.'],
-  ['The blue devils won again.', 'The Blue Devils won again.'],
-  ['The girls soccer team won.', 'The women’s soccer team won.'],
-  ['The boys basketball team lost.', 'The men’s basketball team lost.'],
 ]);
 flags('PR and SB', 'house.pr-sb', ['She set a PR in the mile.']);
 
@@ -255,7 +240,6 @@ flags('says', 'house.says', ['“It’s a big deal,” Brooks says.']);
 fixes('fillers in quotes', [
   ['“Um, so we practiced a lot,” Brooks said.', '“So we practiced a lot,” Brooks said.'],
   ['“I think, um, we did well,” Brooks said.', '“I think we did well,” Brooks said.'],
-  ['“It was uh really fun,” Brooks said.', '“It was really fun,” Brooks said.'],
 ]);
 fixes('fillers as ellipsis (AP)', [
   ['“I think, um, we did well,” Brooks said.', '“I think ... we did well,” Brooks said.'],
@@ -267,7 +251,6 @@ flags('stutter', 'house.stutter', ['“I-I didn’t know,” Brooks said.']);
 // ---------------------------------------------------------------- House: numbers, dates, formatting
 
 fixes('numbers and dates', [
-  ['The team won over 20 games.', 'The team won more than 20 games.'],
   ['The meeting is on Tuesday, Sept. 5.', 'The meeting is on Sept. 5.'],
   ['She lived in the 1960’s.', 'She lived in the 1960s.'],
   ['It was a hit in the ’90’s.', 'It was a hit in the ’90s.'],
@@ -278,6 +261,45 @@ flags('numeral starts a sentence', 'house.numeral-start', ['The vote was close. 
 clean('year may start a sentence', 'house.numeral-start', ['2001 was the year it changed.', 'The 27th Annual CSM Jazz Festival is here.']);
 flags('exclamation', 'house.exclamation', ['We won the title!']);
 clean('exclamation inside a quote', 'house.exclamation', ['“We won!” Brooks said.']);
+
+// ---------------------------------------------------------------- Alerts, not suggestions
+
+// Likely fixes that could be wrong in another sentence: still flagged with the fix, never added to the doc.
+describe('alerts with a likely fix', () => {
+  it.each([
+  ['The lock-in ends at 12 a.m.', 'The lock-in ends at midnight.'],
+  ['She moved to Reno, NV last year.', 'She moved to Reno, Nevada last year.'],
+  ['He lives in Portland, Ore. He likes it.', 'He lives in Portland, Oregon. He likes it.'],
+  ['The trip went to Austin, TX.', 'The trip went to Austin, Texas.'],
+  ['The meet was held in Santa Clara, Calif., on Saturday.', 'The meet was held in Santa Clara on Saturday.'],
+  ['She moved to Fresno, CA last year.', 'She moved to Fresno last year.'],
+  ['Burlingame, California, is close.', 'Burlingame is close.'],
+  ['It is in Santa Clara, Calif. Burlingame is one of 24 teams.', 'It is in Santa Clara. Burlingame is one of 24 teams.'],
+  ['He moved to Chicago, Ill., in June.', 'He moved to Chicago in June.'],
+  ['They flew to Seattle, Washington.', 'They flew to Seattle.'],
+  ['They moved to St. Louis, Mo., in May.', 'They moved to St. Louis in May.'],
+  ['The award went to Junior Sam Ortega.', 'The award went to junior Sam Ortega.'],
+  ['The assistant principal spoke.', 'The vice principal spoke.'],
+  ['The J.V. team won.', 'The JV team won.'],
+  ['She made the Varsity team.', 'She made the varsity team.'],
+  ['The Blue Devil’s won again.', 'The Blue Devils won again.'],
+  ['The blue devils won again.', 'The Blue Devils won again.'],
+  ['The girls soccer team won.', 'The women’s soccer team won.'],
+  ['The boys basketball team lost.', 'The men’s basketball team lost.'],
+  ['“It was uh really fun,” Brooks said.', '“It was really fun,” Brooks said.'],
+  ['The team won over 20 games.', 'The team won more than 20 games.'],
+  ])('%s', (input, expected) => {
+    expect(fixAll(input)).toBe(input);
+    const issues = check(input).filter((i) => i.replacement !== null);
+    expect(applySafeFixes(input, issues.map((i) => ({ ...i, safe: true })))).toBe(expected);
+  });
+});
+
+describe('correct sentences never get a suggestion', () => {
+  it.each(CORRECT_SENTENCES)('%s', (text) => {
+    expect(check(text).filter((i) => i.safe).map((i) => `${i.ruleId}: ${i.original} -> ${i.replacement}`)).toEqual([]);
+  });
+});
 
 // ---------------------------------------------------------------- Engine behavior
 

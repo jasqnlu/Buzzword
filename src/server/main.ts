@@ -2,6 +2,7 @@
 // plan.ts and the engine, which are tested locally.
 
 import { DEFAULT_SETTINGS, type Settings } from '../engine/types';
+import { readSettings, storedSettings } from '../shared/settings';
 import type { CardIssue, CheckMode, CheckResult, InitialState } from '../shared/types';
 import { textAt, type DocsDocument } from './flatten';
 import { EMPTY_STORE, buildSuggestRequests, collectSuggestionIds, finishCheck, planCheck, type DocStore } from './plan';
@@ -35,11 +36,8 @@ export function hasSelection(): boolean {
 }
 
 export function saveSettings(settings: Settings): Settings {
-  const clean: Settings = {
-    percentStyle: settings.percentStyle === 'word' ? 'word' : 'symbol',
-    fillerStyle: settings.fillerStyle === 'ellipsis' ? 'ellipsis' : 'delete',
-  };
-  PropertiesService.getUserProperties().setProperty(SETTINGS_KEY, JSON.stringify(clean));
+  const clean = readSettings(storedSettings(settings));
+  PropertiesService.getUserProperties().setProperty(SETTINGS_KEY, JSON.stringify(storedSettings(settings)));
   return clean;
 }
 
@@ -199,7 +197,7 @@ function namedRangeSpan(doc: DocsDocument, name: string): { startIndex: number; 
 function loadSettings(): Settings {
   const raw = PropertiesService.getUserProperties().getProperty(SETTINGS_KEY);
   try {
-    return { ...DEFAULT_SETTINGS, ...(raw ? JSON.parse(raw) : {}) };
+    return readSettings(raw ? JSON.parse(raw) : undefined);
   } catch {
     return DEFAULT_SETTINGS;
   }

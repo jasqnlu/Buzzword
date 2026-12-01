@@ -2,7 +2,8 @@
 // saved: never any document text. The Hive page writes `hive`; the background
 // worker writes `hiveFlagged`, so the two never overwrite each other.
 
-import { DEFAULT_SETTINGS, type Settings } from '../engine/types';
+import type { Settings } from '../engine/types';
+import { readSettings } from '../shared/settings';
 import { emptyState, mergeStates, recordFlags, sanitizeFlagged, sanitizeState } from './game';
 import type { FlaggedMap, HiveState } from './types';
 
@@ -38,20 +39,12 @@ export function localKV(prefix = 'buzzword.'): KeyValue {
   };
 }
 
-function sanitizeSettings(raw: unknown): Settings {
-  const s = (typeof raw === 'object' && raw !== null ? raw : {}) as Partial<Settings>;
-  return {
-    percentStyle: s.percentStyle === 'word' || s.percentStyle === 'symbol' ? s.percentStyle : DEFAULT_SETTINGS.percentStyle,
-    fillerStyle: s.fillerStyle === 'ellipsis' ? 'ellipsis' : DEFAULT_SETTINGS.fillerStyle,
-  };
-}
-
 export async function loadHive(kv: KeyValue, ruleIds: string[]): Promise<{ state: HiveState; flagged: FlaggedMap; settings: Settings }> {
   const [hive, flagged, settings] = await Promise.all([kv.get('hive'), kv.get('hiveFlagged'), kv.get('settings')]);
   return {
     state: hive === undefined ? emptyState() : sanitizeState(hive, ruleIds),
     flagged: sanitizeFlagged(flagged, ruleIds),
-    settings: sanitizeSettings(settings),
+    settings: readSettings(settings),
   };
 }
 

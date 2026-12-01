@@ -106,8 +106,8 @@ AP's quotations entry says:
 | `ap.millions` | Notes above, checked against the 58th edition | Suggestion |
 | `ap.grade-hyphen` | Notes above, checked against the 58th edition | Suggestion |
 | `ap.percent`: `%` is the default, with no space and a leading zero | Notes above, checked against the 58th edition | Suggestion |
-| `ap.childcare` | Poynter and PR Newswire reports on the 58th edition | Suggestion. **Verify** |
+| `ap.childcare` | Poynter and PR Newswire reports on the 58th edition | Card until verified. **Verify** |
 | `ap.seasons` | PR Newswire report, longstanding rule | Card. **Verify** |
-| `ap.spelling` | `barbecue`, `farmers market`: PR Newswire. `all right`: ACES. The rest (`internet`, `cellphone`, `webpage`, `T-shirt`) were written from general knowledge of AP style | Suggestion. **Verify every entry** |
+| `ap.spelling` | `barbecue`, `farmers market`: PR Newswire. `all right`: ACES. The rest (`internet`, `cellphone`, `webpage`, `T-shirt`) were written from general knowledge of AP style | Card until verified. **Verify every entry** |
 
 **Not added, because only one report mentions them. Check these in the Stylebook:** `ceasefire` (one word as a noun), `fanbase`, `primetime`, `lipsync`, `jumpscare`, the spelling of `dox`, periods in bulleted lists, video game titles, and temperatures (figures except zero).

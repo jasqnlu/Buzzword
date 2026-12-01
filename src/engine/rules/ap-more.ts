@@ -73,7 +73,7 @@ export const apSeasons: Rule = {
 
 export const apChildcare: Rule = {
   id: 'ap.childcare', pack: 'ap', category: 'Words', title: 'Childcare and daycare',
-  safe: true, inQuotes: 'apply',
+  safe: false, inQuotes: 'apply',
   reason: 'Childcare and daycare are each one word.',
   why: 'AP closed these up in its 58th edition, along with healthcare.',
   find(ctx) {
@@ -92,7 +92,7 @@ const SPELLINGS: Array<[RegExp, string]> = [
 ];
 export const apSpelling: Rule = {
   id: 'ap.spelling', pack: 'ap', category: 'Words', title: 'AP spelling',
-  safe: true, inQuotes: 'apply',
+  safe: false, inQuotes: 'apply',
   reason: 'This word has a set spelling.',
   why: 'Write all right, barbecue, farmers market, internet, cellphone, webpage and T-shirt.',
   find(ctx) {
