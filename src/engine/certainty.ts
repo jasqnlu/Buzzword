@@ -17,7 +17,7 @@ const SMALL_WORDS = /^(?:a|an|and|as|at|but|by|for|from|in|of|on|or|the|to|with)
 const PLAIN_SPEECH = new Set(['explained', 'stated', 'commented', 'remarked', 'noted', 'mentioned', 'replied', 'responded', 'answered']);
 
 /** Inside quotation marks that hold a title ("Okay Computer") or single words, not a spoken sentence. */
-function inTitle(ctx: TextContext, start: number, end: number): boolean {
+export function inTitle(ctx: TextContext, start: number, end: number): boolean {
   if (!ctx.inQuote(start)) return false;
   const open = Math.max(ctx.text.lastIndexOf('“', start), ctx.text.lastIndexOf('"', start - 1));
   const tail = ctx.text.slice(end).search(/[”"]/);
@@ -52,7 +52,7 @@ export function isUncertain(ctx: TextContext, id: string, hit: Hit): boolean {
     case 'house.coach-lower': return /^Coach$/.test(original) || prevWord === 'a';
     case 'house.blue-devils': return /['’]s$/.test(original) || !/[BD]/.test(original);
     case 'house.said-verbs': return !PLAIN_SPEECH.has(original);
-    case 'house.weekday-with-date': return !!prevWord && /^[A-Z]/.test(prevWord) && prevWord !== 'On'; // "Black Friday"
+    case 'house.weekday-with-date': return !!prevWord && (/^(?:last|next|this|that|past|every|each|the|a)$/i.test(prevWord) || (/^[A-Z]/.test(prevWord) && prevWord !== 'On')); // "Black Friday", "next Tuesday, Dec. 8"
     case 'house.decades': return !/\bthe[ \u00a0]+(?:early |mid-|late )?$/i.test(before) || !/^(?:[.,;:)”"]|[ \u00a0]+(?:and|or)\b|\s*$)/.test(after);
     case 'house.fillers': {
       // Only a filler set off by a comma is surely a filler: "I think, um, we" or "Um, so we".

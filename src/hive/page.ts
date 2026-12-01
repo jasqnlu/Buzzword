@@ -1,6 +1,6 @@
 // The Hive page (hive.html): loads progress, draws the board, and runs rounds.
 
-import { RULE_INFO } from '../engine/engine';
+import { QUIZ_INFO } from '../engine/engine';
 import { DEFAULT_SETTINGS, type Settings } from '../engine/types';
 import { CELL_DEFS } from './art';
 import { boardView, esc, levelText, renderBoard } from './board';
@@ -27,7 +27,7 @@ let startRound: StartRound = () => undefined;
 /** play.ts plugs the round screen in here. */
 export function setRoundStarter(fn: StartRound) { startRound = fn; }
 
-const ruleIds = Object.keys(RULE_INFO);
+const ruleIds = Object.keys(QUIZ_INFO);
 const hasChromeStorage = typeof chrome !== 'undefined' && !!chrome.storage?.sync;
 
 export async function boot(root: HTMLElement): Promise<void> {
@@ -94,7 +94,7 @@ export async function boot(root: HTMLElement): Promise<void> {
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeSheet(); });
 
   function openSheet(ruleId: string) {
-    const info = RULE_INFO[ruleId];
+    const info = QUIZ_INFO[ruleId];
     if (!info) return;
     closeSheet();
     const level = app.state.rules[ruleId]?.level ?? 0;
@@ -117,6 +117,6 @@ export async function boot(root: HTMLElement): Promise<void> {
   }
 
   const focus = new URLSearchParams(location.search).get('rule');
-  if (focus && RULE_INFO[focus]) startRound(app, focus);
+  if (focus && QUIZ_INFO[focus]) startRound(app, focus);
   else app.showBoard();
 }

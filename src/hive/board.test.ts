@@ -1,11 +1,11 @@
 import { expect, it } from 'vitest';
-import { RULE_INFO } from '../engine/engine';
+import { QUIZ_INFO } from '../engine/engine';
 import { CATEGORY_ORDER, boardView, renderBoard } from './board';
 import { emptyState } from './game';
 
 it('draws one cell per rule, grouped in category order', () => {
   const v = boardView(emptyState(), {});
-  expect(v.cells).toHaveLength(Object.keys(RULE_INFO).length);
+  expect(v.cells).toHaveLength(Object.keys(QUIZ_INFO).length);
   const order = v.cells.map((c) => CATEGORY_ORDER.indexOf(c.category));
   expect(order.every((n) => n >= 0)).toBe(true);
   expect(order).toEqual([...order].sort((a, b) => a - b));

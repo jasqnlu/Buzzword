@@ -111,3 +111,43 @@ AP's quotations entry says:
 | `ap.spelling` | `barbecue`, `farmers market`: PR Newswire. `all right`: ACES. The rest (`internet`, `cellphone`, `webpage`, `T-shirt`) were written from general knowledge of AP style | Card until verified. **Verify every entry** |
 
 **Not added, because only one report mentions them. Check these in the Stylebook:** `ceasefire` (one word as a noun), `fanbase`, `primetime`, `lipsync`, `jumpscare`, the spelling of `dox`, periods in bulleted lists, video game titles, and temperatures (figures except zero).
+
+---
+
+## Unverified rules added Nov. 30, 2026 (`src/engine/rules/unverified.ts`)
+
+All alerts, none in the Hive. Written in our own words from public summaries, not from AP Stylebook Online.
+Once checked in the current Stylebook, remove `quiz: false` and add Hive questions.
+
+Sources: **S** [SJSU Writing Center, AP Style, 2024](https://gcp-web.sjsu.edu/writingcenter/docs/handouts/AP%20Style-2024.pdf) (56th edition) · **K** [Kennesaw State Writing Center](https://campus.kennesaw.edu/current-students/academics/writing-center/resources/docs/style-specific/ap-general-rules.pdf) · **P9** [PR Newswire, Sept. 2026](https://mediablog.prnewswire.com/2026/09/09/ap-style-sept-2026/) · **P3** [March 2026](https://mediablog.prnewswire.com/2026/03/18/ap-style-march-2026) · **P12** [Dec. 2025](https://mediablog.prnewswire.com/2025/12/10/ap-style-december-2025) · **A** [ACES, April 2026](https://aceseditors.org/2026/04/24/ap-announces-stylebook-changes-healthcare-tops-list/) · **R** [PRSA, 2024](https://prsa.org/article/looking-at-the-latest-edition-of-the-ap-stylebook-ST-June24) · **B** The B's guide · **N** notes above · **G** general knowledge
+
+| Rule | Source | Look up |
+|---|---|---|
+| `ap.ages` | S, K, B, N | ages |
+| `ap.measurements` | S, K, N | dimensions, distances, temperatures |
+| `ap.yardage` | P9 (yard lines, gains); other nouns: G | football |
+| `ap.scores` | S (figures), P9 (hyphen) | scores |
+| `ap.rank` | [UAMS](https://communications.uams.edu/web/kb/ap-style/) and [NIU](https://web.news.niu.edu/?p=206) (`No. 1`); no `#`: G | No. |
+| `ap.no-en-dash` | S; spaced long dash: [Poynter, Jan. 2026](https://www.poynter.org/reporting-editing/2026/common-ap-style-mistakes-ren-laforme-rants/); `--`: G | dash, hyphen |
+| `ap.job-titles` | K, B, N; word list: G. Sources disagree on professor | titles |
+| `ap.title-after-name` | K, B, N | titles |
+| `ap.degrees` | P9 | academic degrees |
+| `ap.suicide` | P9 | suicide |
+| `ap.acronym-parens` | K (never), S (unless recognizable). Sources differ; The B keeps ASB | abbreviations and acronyms |
+| `ap.holidays` | P9, P3, P12; `daylight saving time`: S | each holiday |
+| `ap.last-next-day` | S | time element |
+| `ap.street-plural` | K | capitalization |
+| `ap.prefixes` | R, [Poynter 2024](https://poynter.org/?p=1108666), [NAB](https://nab.org/styleGuide/prefixes.asp); some listed words: G | prefixes |
+| `ap.sports-words` | P9, P3, P12. Kick off, play off and hand off stay two words as verbs; eSports is fine in formal names | each word |
+| `ap.tech-names` | S, P12; `iPad`/`iPhone`: S | each word |
+| `ap.ly-hyphen` | K, UAMS, [Missouri State](https://blogs.missouristate.edu/brand/2019/05/09/associated-press-style-guide-updates/) (adverbs); word list: G | hyphen |
+| `ap.comprise` | UAMS (active voice); A only says to keep the words apart | compose, comprise |
+| `ap.syllabuses` | P9 | syllabus |
+| `ap.principal` | P9 | principal, principle |
+| `house.class-names`, `house.who-that`, `house.group-it`, `house.mix-ups` | B | none needed; tried out as alerts first |
+
+**Also learned:** our stand-alone city list matches all 30 in S (56th edition). S supports `internet`; S and P12 support `smartphone`. Temperatures, listed above as not added, are now in `ap.measurements` as an alert.
+
+**Read but not used:** Purdue OWL (its notice forbids rewriting), Journalist's Resource (no-derivatives license), a 2014 high school sports guide (contradicts itself). Not read: Arkansas Pressbooks (refused automated reading), Auburn and Xavier (missing pages).
+
+**Independent check, Nov. 30, 2026:** a second Claude agent tested all 25 with about 340 sentences and re-read the sources. Its false alarms are now regression tests in `unverified.test.ts`. Secondary sources aren't the Stylebook, so these rules stay unverified.

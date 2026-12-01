@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { RULE_INFO } from '../engine/engine';
+import { QUIZ_INFO } from '../engine/engine';
 import { DEFAULT_SETTINGS } from '../engine/types';
 import { buildStory, gradeStory } from './copydesk';
 import { emptyState, mergeStates, sanitizeState } from './game';
@@ -7,7 +7,7 @@ import { fillSentence } from './grade';
 import { seededRng } from './rng';
 
 const ctx = { day: '2026-12-01', now: 10, settings: DEFAULT_SETTINGS };
-const story = (seed: number) => buildStory({ state: emptyState(), flagged: {}, ruleIds: Object.keys(RULE_INFO), rng: seededRng(seed), settings: DEFAULT_SETTINGS });
+const story = (seed: number) => buildStory({ state: emptyState(), flagged: {}, ruleIds: Object.keys(QUIZ_INFO), rng: seededRng(seed), settings: DEFAULT_SETTINGS });
 
 it('mixes four errors with two correct lines', () => {
   for (let s = 1; s < 15; s++) {
@@ -34,7 +34,7 @@ it('filing it untouched catches nothing, and the correct lines still count', () 
 });
 it('changing a correct line is marked, but drains nothing', () => {
   const lines = story(3);
-  const full = { ...emptyState(), rules: Object.fromEntries(Object.keys(RULE_INFO).map((id) => [id, { level: 3 as const }])) };
+  const full = { ...emptyState(), rules: Object.fromEntries(Object.keys(QUIZ_INFO).map((id) => [id, { level: 3 as const }])) };
   const typed = lines.map((l) => (l.clean ? `${l.text} Extra.` : fillSentence(l.rq.question, []).text));
   const { results, state } = gradeStory(full, lines, typed, ctx);
   expect(results.filter((r) => r.clean).every((r) => !r.correct)).toBe(true);

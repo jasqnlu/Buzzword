@@ -1,6 +1,6 @@
 // The round screen: pick a hex, drag the honey, type the fix, or fill the blanks.
 
-import { RULE_INFO } from '../engine/engine';
+import { QUIZ_INFO } from '../engine/engine';
 import { cellSvg } from './art';
 import { chips, esc } from './board';
 import { dragChips, place, startPlacement, unplace, type Placement } from './drag';
@@ -39,7 +39,7 @@ function startRound(app: HiveApp, focusRule?: string, prefs?: GamePrefs) {
   const { root } = app;
   const rng = seededRng(Date.now() >>> 0);
   const round = swarm ? buildSwarm({ rng, settings: app.settings, modes: modes!, size: size ?? 5 }) : buildRound({
-    state: app.state, flagged: app.flagged, ruleIds: Object.keys(RULE_INFO), rng, settings: app.settings, focusRule, day: localDay(new Date()),
+    state: app.state, flagged: app.flagged, ruleIds: Object.keys(QUIZ_INFO), rng, settings: app.settings, focusRule, day: localDay(new Date()),
     modes, size,
   });
   const flaggedAtStart = new Set(round.filter((q) => isGlowing(app.flagged[q.targetRule], app.state.rules[q.targetRule])).map((q) => q.targetRule));
@@ -60,7 +60,7 @@ function startRound(app: HiveApp, focusRule?: string, prefs?: GamePrefs) {
   const rq = () => round[index];
 
   function sourceLine(q: RoundQuestion): string {
-    const title = esc(RULE_INFO[q.targetRule]?.title ?? '');
+    const title = esc(QUIZ_INFO[q.targetRule]?.title ?? '');
     if (swarm) return `🎲 <b>Random swarm</b>: ${q.question.slots.length} fixes in one sentence`;
     if (q.mode === 'rewrite' && !outcome) return 'Something here breaks our style. <b>Nothing is marked.</b>'; // don't give the rule away
     if (q.review) return `Review · <b>${title}</b>`;
@@ -109,11 +109,11 @@ function startRound(app: HiveApp, focusRule?: string, prefs?: GamePrefs) {
   }
 
   function feedback(q: RoundQuestion, o: AnswerOutcome): string {
-    const info = RULE_INFO[q.targetRule];
+    const info = QUIZ_INFO[q.targetRule];
     const lines = q.question.slots.map((slot, i) => {
       const r = o.slots[i];
       if (r.correct) return '';
-      return `<p class="hint-line">${q.question.slots.length > 1 ? `Blank ${i + 1}: ` : ''}It’s <b>${show(r.expected, slot.ruleId)}</b>${r.expected.endsWith('.') ? '' : '.'}${r.hint ? ` ${esc(r.hint)}` : ''}${swarm ? ` ${esc(RULE_INFO[slot.ruleId]?.why ?? '')}` : ''}</p>`;
+      return `<p class="hint-line">${q.question.slots.length > 1 ? `Blank ${i + 1}: ` : ''}It’s <b>${show(r.expected, slot.ruleId)}</b>${r.expected.endsWith('.') ? '' : '.'}${r.hint ? ` ${esc(r.hint)}` : ''}${swarm ? ` ${esc(QUIZ_INFO[slot.ruleId]?.why ?? '')}` : ''}</p>`;
     }).join('');
     const head = o.correct ? `<b class="ok">Correct!${o.honey ? ` +${o.honey} 🍯` : ''}</b>` : `<b class="no">Not quite.${o.honey ? ` +${o.honey} 🍯 for the blanks you got` : ''}</b>`;
     return `<div class="why feedback" role="status">${head} ${swarm ? '' : esc(info?.why ?? '')}${lines}</div>`;

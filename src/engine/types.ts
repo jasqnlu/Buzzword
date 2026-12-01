@@ -60,6 +60,8 @@ export interface RuleInfo {
   reason: string;
   /** Two or three lines with an example, shown under "Why?". */
   why: string;
+  /** false = not verified yet, so the Hive doesn't teach it. */
+  quiz?: false;
   /** Higher wins when two matches overlap with the same length. */
   priority?: number;
 }
@@ -83,6 +85,8 @@ export interface Issue {
   original: string;
   replacement: string | null;
   hint?: string;
+  /** false = the Hive has no questions for this rule yet. */
+  quiz?: false;
   inQuote: boolean;
 }
 

@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { RULE_INFO } from '../engine/engine';
+import { QUIZ_INFO } from '../engine/engine';
 import { check } from '../engine/engine';
 import { DEFAULT_SETTINGS } from '../engine/types';
 import { fillSentence, gradeSlot } from './grade';
@@ -9,7 +9,7 @@ import { emptyState } from './game';
 import { seededRng } from './rng';
 import { buildRound, buildSwarm, orderRules } from './round';
 
-const ids = Object.keys(RULE_INFO);
+const ids = Object.keys(QUIZ_INFO);
 const base = { flagged: {}, ruleIds: ids, rng: seededRng(3), settings: DEFAULT_SETTINGS };
 
 it('puts draft mistakes first, newest first', () => {

@@ -1,6 +1,6 @@
 // The Copy desk screen: edit a story line by line, then see what you caught.
 
-import { RULE_INFO } from '../engine/engine';
+import { QUIZ_INFO } from '../engine/engine';
 import { chips, esc } from './board';
 import { buildStory, gradeStory, type LineResult } from './copydesk';
 import { localDay } from './game';
@@ -12,7 +12,7 @@ export function startCopyDesk(app: HiveApp): void {
   const { root } = app;
   const rng = seededRng(Date.now() >>> 0);
   const lines = buildStory({
-    state: app.state, flagged: app.flagged, ruleIds: Object.keys(RULE_INFO), rng, settings: app.settings, day: localDay(new Date()),
+    state: app.state, flagged: app.flagged, ruleIds: Object.keys(QUIZ_INFO), rng, settings: app.settings, day: localDay(new Date()),
   });
   const errors = lines.filter((l) => !l.clean).length;
   const changed = new Set<string>();
@@ -24,7 +24,7 @@ export function startCopyDesk(app: HiveApp): void {
     const r = results?.[i];
     if (!r) return `<li><textarea class="story-line" data-line="${i}" rows="2" spellcheck="false" aria-label="Line ${i + 1}">${esc(typed[i])}</textarea></li>`;
     const line = lines[i];
-    const info = RULE_INFO[line.rq.targetRule];
+    const info = QUIZ_INFO[line.rq.targetRule];
     const verdict = r.correct ? (r.clean ? 'Right to leave it alone' : 'Caught it') : r.clean ? 'This line was already right' : 'Missed';
     const hints = [...new Set(r.outcome?.slots.map((s) => s.hint).filter(Boolean) as string[])];
     return `<li class="story-result ${r.correct ? 'right' : 'wrong'}">

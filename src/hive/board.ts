@@ -1,6 +1,6 @@
 // The honeycomb board, as an HTML string (no DOM here, so it's easy to test).
 
-import { RULE_INFO } from '../engine/engine';
+import { QUIZ_INFO } from '../engine/engine';
 import type { Category } from '../engine/types';
 import { beeSvg, cellSvg, jarSvg } from './art';
 import { renderControls } from './controls';
@@ -16,7 +16,7 @@ export const esc = (s: string) =>
   s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 
 export function boardView(state: HiveState, flagged: FlaggedMap): BoardView {
-  const cells = Object.values(RULE_INFO)
+  const cells = Object.values(QUIZ_INFO)
     .map((info) => ({
       ruleId: info.id,
       title: info.title,

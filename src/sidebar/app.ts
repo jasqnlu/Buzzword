@@ -169,7 +169,7 @@ function card(c: CardIssue, key: string, i: number): string {
       <button class="link" data-act="show">${IS_POPUP ? 'Find in doc' : 'Show in doc'}</button>
       ${c.status === 'flag' ? '<button class="link" data-act="ignore">Ignore</button>' : ''}
       <button class="link" data-act="why" data-target="why-${id}" aria-expanded="false" aria-controls="why-${id}">Why?</button>
-      ${state.hive ? '<button class="link" data-act="practice">Practice this rule 🐝</button>' : ''}
+      ${state.hive && c.quiz !== false ? '<button class="link" data-act="practice">Practice this rule 🐝</button>' : ''}
     </div>
   </li>`;
 }

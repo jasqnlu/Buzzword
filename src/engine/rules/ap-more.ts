@@ -12,7 +12,7 @@ export const apSmallNumbers: Rule = {
   find(ctx) {
     // Only things you count. Measurements, ages and scores keep their figures, so they aren't listed.
     const things = 'adjudicators|athletes|awards|bands|books|buses|candidates|chapters|classes|clubs|coaches|counselors|events|families|friends|games|goals|judges|matches|members|musicians|performances|performers|players|projects|questions|schools|seniors|juniors|sophomores|freshmen|songs|speakers|staff members|students|teachers|teams|tournaments|trophies|volunteers|weeks|months';
-    return regexHits(ctx, new RegExp(`(?<![\\d$.,:/–-])(?<!\\b(?:No\\.|to|and|or|chapter|grade|room|page|by) )\\b([1-9]) (?=(?:[a-z]+ )?(?:${things})\\b)`, 'gi'), (m) => {
+    return regexHits(ctx, new RegExp(`(?<![\\d$.,:/#–-])(?<!\\b(?:No\\.|to|and|or|chapter|grade|room|page|by) )\\b([1-9]) (?=(?:[a-z]+ )?(?:${things})\\b)`, 'gi'), (m) => {
       if (ctx.isSentenceStart(m.index)) return null; // the numeral-start rule covers these
       return { start: m.index, end: m.index + 1, replacement: SMALL_NUMBER_WORDS[Number(m[1])] };
     });

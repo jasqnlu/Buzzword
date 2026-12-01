@@ -82,4 +82,7 @@ export const CORRECT_SENTENCES = [
   "They won the Junior Division.",
   "Sophomore Hop tickets sold out.",
   "Tickets to Sophomore Hop sold out.",
+  "The game is next Tuesday, Dec. 8.",
+  "Every Friday, Dec. 4 included, is busy.",
+  "They sang the #1 songs.",
 ];

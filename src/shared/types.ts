@@ -16,6 +16,8 @@ export interface CardIssue {
   original: string;
   replacement: string | null;
   hint?: string;
+  /** false = the Hive has no questions for this rule yet. */
+  quiz?: false;
   /** A few words before and after, for the card's snippet. */
   before: string;
   after: string;
@@ -66,6 +68,7 @@ export function toCard(issue: Issue, text: string, status: CardIssue['status'], 
     original: issue.original,
     replacement: issue.replacement,
     hint: issue.hint,
+    ...(issue.quiz === false ? { quiz: false as const } : {}),
     before,
     after,
     status,
