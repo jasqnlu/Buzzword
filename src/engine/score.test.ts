@@ -29,13 +29,15 @@ describe('score', () => {
       .toEqual({ wrongAlerts: [], misses: [], wrongSuggestions: [] });
   });
   it('rejects a mark that isn’t in the story, without quoting it', () => {
-    expect(() => inline([{ ruleId: 'house.jv', phrase: 'nowhere' }])).toThrow('Mark 1 is not in the story');
+    expect(() => inline([{ ruleId: 'house.jv', phrase: 'nowhere' }])).toThrow('Inline: mark 1 is not in the story');
   });
 });
 
-// Counts before the story map (2026-12-01). They may go down, never up.
+// BASELINE is the recorded "before" (2026-12-01, before the story map).
+// NOW is the measured count after the story map and name rules. Counts may go down, never up.
 // Held stories are compared by count only, so a failure never shows their text.
 const BASELINE = { all: { wrongAlerts: 20, misses: 48 }, held: { wrongAlerts: 11, misses: 26 } };
+const NOW = { all: { wrongAlerts: 14, misses: 34 }, held: { wrongAlerts: 9, misses: 18 } };
 
 describe('marked stories', () => {
   const ALL = [...STORIES, ...HELD_STORIES];
@@ -49,10 +51,12 @@ describe('marked stories', () => {
     expect(ALL.length).toBe(12);
     expect(ALL.map((s) => s.text.split(/\s+/).length).filter((n) => n < 150 || n > 300)).toEqual([]);
   });
-  it.each([['all', ALL], ['held', HELD_STORIES]] as const)('%s: no worse than the baseline', (name, stories) => {
+  it.each([['all', ALL], ['held', HELD_STORIES]] as const)('%s: no worse than NOW, and NOW beats the baseline', (name, stories) => {
+    expect(NOW[name].wrongAlerts).toBeLessThan(BASELINE[name].wrongAlerts);
+    expect(NOW[name].misses).toBeLessThan(BASELINE[name].misses);
     const now = counts([...stories]);
-    expect(now.wrongAlerts).toBeLessThanOrEqual(BASELINE[name].wrongAlerts);
-    expect(now.misses).toBeLessThanOrEqual(BASELINE[name].misses);
+    expect(now.wrongAlerts).toBeLessThanOrEqual(NOW[name].wrongAlerts);
+    expect(now.misses).toBeLessThanOrEqual(NOW[name].misses);
     expect(now.wrongSuggestions).toBe(0);
   });
 });

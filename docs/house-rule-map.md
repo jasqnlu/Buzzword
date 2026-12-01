@@ -59,6 +59,13 @@ These are cheap, almost always wrong when they match, and they come up a lot in 
 - Contractions outside quotes (noisy; maybe off by default).
 - `Burlingame High School` / `BHS` → `Burlingame`. Probably Safe, but `Burlingame High School graduate` reads oddly as `Burlingame graduate`, so check with the EIC.
 
+Name rules (use the story map, alerts only, not in the Hive):
+
+- `house.full-name-first`: a person's first mention should use the full name.
+- `house.last-name-after`: after the first mention, use the last name only.
+- `house.family-first-name`: family members who share a last name get first names after the first mention.
+- `house.asb-first`: write out `Associated Student Body (ASB)` before using `ASB`.
+
 ## Context rules (later, need first/second-reference tracking)
 
 - Full name on first reference, then last name only. Family members: first name after the first reference.
@@ -93,3 +100,14 @@ These are cheap, almost always wrong when they match, and they come up a lot in 
 The spec's MVP is 10 AP rules. The guide adds about 18 safe rules that are cheaper than most AP rules and fire more often in student drafts (said-verbs, punctuation inside quotes, grade names, double spaces). Suggested MVP: the AP rules that survived the check, plus the safe house rules above. The architecture already supports this with two rule packs, `ap` and `house`. Where both packs have a rule for the same thing, the `house` rule replaces the `ap` one (percent, midnight).
 
 **Oxford comma (decided Nov. 30, 2026):** The B uses it (`house.oxford-comma`, alert). This replaces `No Oxford commas` in the Nov. 23 guide copy, and differs from AP.
+
+## Story map score
+
+`src/engine/score.test.ts` checks 12 marked stories (6 held out) and compares Buzzword's alerts with the mistakes marked by hand. Fewer is better.
+
+| Set | Wrong alerts before | Wrong alerts now | Misses before | Misses now | Wrong suggestions |
+|---|---|---|---|---|---|
+| All 12 stories | 20 | 14 | 48 | 34 | 0 |
+| Held 6 | 11 | 9 | 26 | 18 | 0 |
+
+The stories were written by the builders, so real drafts may score differently. `house.family-first-name` caught none of its five marks.

@@ -17,8 +17,8 @@ export function score(stories: MarkedStory[], check: (text: string) => Issue[]):
     const issues = check(text);
     const marks = mistakes.map((m, i) => {
       const start = nthIndex(text, m.phrase, m.nth ?? 1);
-      // No story text in the error: held stories stay unseen.
-      if (start < 0) throw new Error(`Mark ${i + 1} is not in the story`);
+      // The title is in the error, never the story text: held stories stay unseen.
+      if (start < 0) throw new Error(`${title}: mark ${i + 1} is not in the story`);
       return { ...m, start, end: start + m.phrase.length };
     });
     const matches = (issue: Issue, mark: (typeof marks)[number]) =>
