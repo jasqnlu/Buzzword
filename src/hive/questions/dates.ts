@@ -5,7 +5,6 @@ import { EVENTS, PLACES, int, question, slot } from './words';
 
 const LONG = ['January', 'February', 'August', 'September', 'October', 'November', 'December'];
 const SHORT = ['March', 'April', 'June', 'July']; // May has no short form to get wrong
-const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
 export const ordinal = (d: number) => {
   if (d % 100 >= 11 && d % 100 <= 13) return `${d}th`;
@@ -68,20 +67,6 @@ export const DATE_SOURCES: QuestionSource[] = [
       const y = int(rng, 2027, 2031);
       return question(`dates.month-year:${m}${y}`, ['The new science building is set to open in ', 0, ', the district said.'], [
         slot('ap.month-year', `${apMonth(m)} ${y}`, [`${m} ${y}`], [`${apMonth(m)} ${y}`, `${m}, ${y}`]),
-      ]);
-    },
-  },
-  {
-    id: 'dates.weekday',
-    ruleIds: ['house.weekday-with-date'],
-    make(rng) {
-      const m = pick(rng, [...LONG, ...SHORT]);
-      const d = int(rng, 1, 28);
-      const w = pick(rng, WEEKDAYS);
-      const { event, place } = scene(rng);
-      return question(`dates.weekday:${w}${m}${d}`, [`The ${event} moved to `, 0, ` in ${place}.`], [
-        slot('house.weekday-with-date', `${w}, ${apMonth(m)} ${d}`, [`${apMonth(m)} ${d}`],
-          [`${w}, ${apMonth(m)} ${d}`, `${w} ${apMonth(m)} ${d}`]),
       ]);
     },
   },

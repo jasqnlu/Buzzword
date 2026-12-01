@@ -2,7 +2,7 @@
 // House rules win over AP where they differ.
 
 import type { Hit, Rule } from '../types';
-import { MONTH_ALIASES, WEEKDAYS, capitalize, changed, fixPeriods, matchCase, regexHits } from './helpers';
+import { capitalize, changed, fixPeriods, matchCase, regexHits } from './helpers';
 
 const hit = (m: RegExpExecArray, extra: Partial<Hit> = {}): Hit => ({ start: m.index, end: m.index + m[0].length, ...extra });
 
@@ -323,32 +323,6 @@ export const houseMoreThan: Rule = {
   },
 };
 
-const monthNames = Object.keys(MONTH_ALIASES).join('|');
-export const houseWeekdayDate: Rule = {
-  id: 'house.weekday-with-date', pack: 'house', category: 'Dates', title: 'Day and date together',
-  safe: true, inQuotes: 'skip',
-  reason: 'Don’t use a day of the week with a date.',
-  why: 'Write on Sept. 5, not on Tuesday, Sept. 5.',
-  find(ctx) {
-    const re = new RegExp(`\\b(?:((?:[Ll]ast|[Nn]ext|[Tt]his(?: past)?|[Pp]ast)[ \\u00a0]+))?(${WEEKDAYS.join('|')}),?[ \\u00a0]+(?=(?:${monthNames})\\.?[ \\u00a0]+\\d)`, 'g');
-    return regexHits(ctx, re, (m) => {
-      // "next Tuesday, Dec. 8" loses "next" too, so it doesn't become "next Dec. 8".
-      if (m[1]) {
-        const before = ctx.text.slice(0, m.index);
-        return /\b(?:the|a|this|[A-Za-z]+[’']s?)[ \u00a0]+$/i.test(before)
-          ? hit(m, { hint: 'Use the date without the day' })
-          : hit(m, { replacement: '', uncertain: true });
-      }
-      // "Black Friday, Nov. 27" or "every Friday, Dec. 4": deleting the day would break the sentence.
-      const prev = /([A-Za-z’']+)[ \u00a0]+$/.exec(ctx.text.slice(0, m.index))?.[1];
-      if (prev && (/^(?:that|every|each|the|a)$/i.test(prev) || (/^[A-Z]/.test(prev) && !/^(?:On|By|Until|Since|From|Before|After)$/.test(prev)))) {
-        return hit(m, { hint: 'Use the date without the day, unless the day is part of a name' });
-      }
-      return hit(m, { replacement: '' });
-    });
-  },
-};
-
 export const houseDecades: Rule = {
   id: 'house.decades', pack: 'house', category: 'Numbers', title: 'No apostrophe in plurals',
   safe: true, inQuotes: 'apply',
@@ -412,5 +386,5 @@ export const HOUSE_RULES: Rule[] = [
   houseGrades, houseVicePrincipal, houseAdviser, houseWebsite, houseUCSC, houseHonorifics, houseDoctor,
   houseSchoolName, houseRoom, houseJV, houseCoach, houseBlueDevils, houseMensWomens, houseRecords,
   houseSaidVerbs, houseSaidOrder, housePunctInsideQuotes, houseFillers, houseStutter, houseMoreThan,
-  houseWeekdayDate, houseDecades, houseAcronymPlural, houseNumeralStart, houseOneSpace, houseExclamation,
+  houseDecades, houseAcronymPlural, houseNumeralStart, houseOneSpace, houseExclamation,
 ];

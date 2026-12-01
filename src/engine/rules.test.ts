@@ -251,7 +251,6 @@ flags('stutter', 'house.stutter', ['“I-I didn’t know,” Brooks said.']);
 // ---------------------------------------------------------------- House: numbers, dates, formatting
 
 fixes('numbers and dates', [
-  ['The meeting is on Tuesday, Sept. 5.', 'The meeting is on Sept. 5.'],
   ['She lived in the 1960’s.', 'She lived in the 1960s.'],
   ['It was a hit in the ’90’s.', 'It was a hit in the ’90s.'],
   ['The game ended.  Then we left.', 'The game ended. Then we left.'],
@@ -301,27 +300,22 @@ describe('correct sentences never get a suggestion', () => {
   });
 });
 
-// An alert's "Suggest this fix" button must not break the sentence either.
-describe('fixes offered on alerts', () => {
-  const offered = (text: string, id: string) => check(text).filter((i) => i.ruleId === id).map((i) => {
-    expect(i.safe).toBe(false);
-    return i.replacement === null ? null : text.slice(0, i.start) + i.replacement + text.slice(i.end);
-  });
+// The B keeps the day of the week with the date (decided 2026-12-01).
+describe('day of the week with a date', () => {
   it.each([
-    ['The game is next Tuesday, Dec. 8.', 'The game is Dec. 8.'],
-    ['Last Friday, Nov. 27, they won.', 'Nov. 27, they won.'],
-    ['It opens this Friday, Dec. 4.', 'It opens Dec. 4.'],
-    ['Black Friday, Nov. 27, is busy.', null],
-    ['Every Friday, Dec. 4 included, is busy.', null],
-    ['The Friday, Dec. 4, game is off.', null],
-    ['It was the last Friday, Dec. 4, of class.', null],
-  ])('%s', (text, want) => {
-    expect(offered(text, 'house.weekday-with-date')).toEqual([want]);
-    expect(check(text).filter((i) => i.ruleId === 'ap.last-next-day')).toEqual([]);
+    'The game is on Tuesday, Dec. 8.',
+    'On Tuesday, Dec. 8, they won.',
+    'Tuesday, Dec. 8, is the game.',
+    'It opens this Friday, Dec. 4.',
+    'The game is next Tuesday, Dec. 8.',
+    'Black Friday, Nov. 27, is busy.',
+    'Every Friday, Dec. 4 included, is busy.',
+  ])('%s', (text) => expect(check(text)).toEqual([]));
+  it('keeps the day when the date itself needs a fix', () => {
+    expect(fixAll('The game is on Tuesday, December 8th.')).toBe('The game is on Tuesday, Dec. 8.');
   });
-  it('still suggests the plain case', () => {
-    expect(fixAll('The game is on Tuesday, Dec. 8.')).toBe('The game is on Dec. 8.');
-    expect(fixAll('On Tuesday, Dec. 8, they won.')).toBe('On Dec. 8, they won.');
+  it('is not in the engine or the Hive', () => {
+    expect(RULE_INFO['house.weekday-with-date']).toBeUndefined();
   });
 });
 

@@ -148,7 +148,6 @@ Safe rules from The B guide (full list and tests in `house-rule-map.md`):
 | UCSC | UCSC | UC Santa Cruz |
 | More than | over 20 games | more than 20 games |
 | Noon / midnight | 12 p.m., 12 noon, 12 a.m. | noon, midnight (overrides AP's midnight caution) |
-| Weekday with date | Tuesday, Sept. 5 | Sept. 5 |
 | Fillers in quotes | `um`, `uh` | removed *(see open question)* |
 
 **Sidebar-only house flags (MVP):** Mr./Mrs./Ms., exclamation marks, PR/SB, boys/girls + sport, a sentence starting with a numeral, `says` after a quote, room-number format, `Dr.`, `Burlingame High School`/`BHS`.

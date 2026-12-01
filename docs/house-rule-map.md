@@ -13,6 +13,7 @@ Tiers: **Safe** = pattern rule, automatic suggestion OK · **Sidebar** = flag on
 |---|---|---|---|
 | **Percent** | Word: `16 percent`, never `%`. The guide says this *is* AP style. | `%` sign since **2019**. | **Decided Nov. 30: the % sign is the default.** The word form is still a setting. |
 | **over / more than** | `more than` with numbers | `over` is fine (since 2014) | Keep the house rule: it's an explicit choice, and an easy safe rule. |
+| **Day of the week with a date** | Never together. | Fine. | **Decided Dec. 1: keep both.** Buzzword doesn't flag or teach against it. |
 | **Midnight** | 12 a.m. → `midnight` | Avoid `midnight` when the day is unclear | House wins, so `12 a.m. → midnight` becomes **safe** again. |
 | **Year in dates** | Omit if within 12 months of publication | Omit if in the current year | House wins. Context rule (needs the publish date). |
 | **Dr.** | Medical doctors only | Medical, dental, optometry, osteopathic, podiatry and veterinary doctors | Minor. Follow AP, or confirm with the EIC. |
@@ -44,7 +45,6 @@ These are cheap, almost always wrong when they match, and they come up a lot in 
 | `house.ucsc` | `UCSC` → `UC Santa Cruz` | |
 | `house.more-than` | `over 20` → `more than 20` (over + figure) | Test against sports scores (`a 3-2 win over Aragon` has no figure after `over`) |
 | `house.midnight-noon` | `12 a.m.` → `midnight`, `12 p.m.` → `noon`, `12 noon` → `noon` | Replaces AP rule 6 |
-| `house.weekday-with-date` | `Tuesday, Sept. 5` → `Sept. 5` | Drop the weekday |
 
 ## Sidebar flags (Buzzword spots it, a human fixes it)
 
