@@ -12,10 +12,15 @@ const ROWS: Record<string, Row[]> = {
     ['The %c helped a ', '6 year old', '6-year-old', 'six-year-old', ' swimmer.'], ['The %c adviser has a ', 'seven-year-old', '7-year-old', '7 year old', ' dog.'], ['The %c leader is ', 'sixteen years old', '16 years old', 'sixteen-years-old', '.'],
   ],
   'ap.measurements': [
+    ['The %c built a ', '6 foot', '6-foot', '6 feet', ' wall.'],
+    ['The %c ran a ', 'three-mile', '3-mile', '3 miles', ' race.'],
+    ['The %c carried a ', '9 pound', '9-pound', '9 pounds', ' box.'],
     ['The %c banner is ', 'six', '6', 'Six', ' feet long.'], ['The %c walked ', 'three', '3', 'Three', ' miles.'], ['The %c collected ', 'nine', '9', 'Nine', ' pounds of cans.'],
     ['It was ', 'eighty', '80', 'Eighty', ' degrees when the %c met.'], ['It was ', '0', 'zero', '00', ' degrees on the %c trip.'],
   ],
   'ap.yardage': [
+    ['The %c watched the ball land on the ', 'nine-yard', '9 yard', '9-yard', ' line.'],
+    ['The %c photographed the ', '5-yard', '5 yard', 'five-yard', ' line.'],
     ['The %c cheered a ', 'nine-yard', '9-yard', '9 yards', ' gain.'], ['The %c filmed a ', 'five-yard', '5-yard', '5 yards', ' run.'], ['A ', 'six-yard', '6-yard', '6 yards', ' pass thrilled the %c.'],
     ['The %c photographed an ', 'eight-yard', '8-yard', '8 yards', ' touchdown.'], ['The team lost ground on a ', 'four-yard', '4-yard', '4 yards', ' loss as the %c watched.'],
   ],
@@ -28,6 +33,8 @@ const ROWS: Record<string, Row[]> = {
     ['It was the %c’s ', 'number three', 'No. 3', '#3', ' song.'], ['Safety is the %c’s ', '#1', 'No. 1', 'number one', ' priority.'],
   ],
   'ap.no-en-dash': [
+    ['The %c won ', '21 - 7', '21-7', '21 -7', '.'],
+    ['The %c festival runs March ', '3 - 5', '3-5', '3 -5', '.'],
     ['The %c event runs Jan. ', '1–4', '1-4', '1 – 4', '.'], ['The %c meets from ', '9–11', '9-11', '9 – 11', ' a.m.'], ['The %c won ', '28–14', '28-14', '28 – 14', '.'],
     ['The %c trip is Feb. ', '6–8', '6-8', '6 – 8', '.'], ['Read pages ', '20–25', '20-25', '20 – 25', ' before the %c meets.'],
   ],
@@ -58,6 +65,9 @@ const ROWS: Record<string, Row[]> = {
     ['The %c walked along Pine and Cedar ', 'Roads', 'roads', 'ROADS', '.'], ['The %c met near Lake and Hill ', 'Drives', 'drives', 'DRIVES', '.'],
   ],
   'ap.prefixes': [
+    ['The %c asked everyone to ', 'co-operate', 'cooperate', 'co operate', '.'],
+    ['The %c invited a ', 'pre-eminent', 'preeminent', 'pre eminent', ' scientist.'],
+    ['The %c called the rule ', 'unAmerican', 'un-American', 'unamerican', '.'],
     ['The %c held a ', 'pre-season', 'preseason', 'pre season', ' meeting.'], ['The %c will ', 're-schedule', 'reschedule', 're schedule', ' it.'], ['The %c hosted a ', 'post-game', 'postgame', 'post game', ' meal.'],
     ['Members hope to ', 're-elect', 'reelect', 're elect', ' the %c president.'], ['The %c had to ', 're-write', 'rewrite', 're write', ' its rules.'],
   ],
@@ -70,6 +80,7 @@ const ROWS: Record<string, Row[]> = {
     ['The %c filmed it on a ', 'smart phone', 'smartphone', 'smart-phone', '.'], ['The %c raffled off a ', 'smart watch', 'smartwatch', 'smart-watch', '.'],
   ],
   'ap.ly-hyphen': [
+    ['The %c has an ', 'easily-remembered', 'easily remembered', 'easilyremembered', ' name.'],
     ['The %c toured the ', 'newly-built', 'newly built', 'newlybuilt', ' gym.'], ['The %c is a ', 'highly-ranked', 'highly ranked', 'highlyranked', ' group.'], ['The %c used ', 'locally-grown', 'locally grown', 'locallygrown', ' food.'],
     ['The %c has a ', 'recently-elected', 'recently elected', 'recentlyelected', ' president.'], ['The %c made ', 'environmentally-friendly', 'environmentally friendly', 'environmentallyfriendly', ' bags.'],
   ],

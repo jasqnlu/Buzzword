@@ -83,6 +83,15 @@ const FLAGS: Array<[string, string, string | null]> = [
   ['ap.brackets', '“It [the gym] is new,” Lee said.', null],
   ['ap.titled', 'She wrote a book entitled “Home.”', 'titled'],
   ['ap.amid', 'He sat amongst friends.', 'among'],
+  ['ap.yardage', 'The ball is on the five-yard line.', '5 yard line'],
+  ['ap.yardage', 'It stopped at the 5-yard line.', '5 yard line'],
+  ['ap.measurements', 'They built a 6 foot wall.', '6-foot'],
+  ['ap.measurements', 'They ran a three-mile race.', '3-mile'],
+  ['ap.no-en-dash', 'It runs Jan. 1 - 4.', '-'],
+  ['ap.no-en-dash', 'They won 28 - 14.', '-'],
+  ['ap.prefixes', 'It seemed unAmerican to Lee.', 'un-American'],
+  ['ap.prefixes', 'They will co-operate.', 'cooperate'],
+  ['ap.ly-hyphen', 'It is an easily-remembered rule.', 'easily '],
 ];
 
 /** Correct sentences none of these rules may flag. */
@@ -114,11 +123,13 @@ const FINE = [
   'She told students that work was due Monday.', 'He reminded players that play would resume.', 'He told parents that need-based aid ended.',
   'The band played as parents took their seats.', 'The team won after players raised their level.', 'The club is for students and their families.', 'The team was cheered by fans waving their flags.',
   'Its a cappella group sang.', 'Its not-for-profit arm grew.', 'Open your welcome packet.', 'People there own cars.', 'When they got there teachers were waiting.', 'They can effect real change.', 'It could effect lasting reform.', 'It is a 16-year-old tradition.',
-  'It was zero degrees.', 'It fell to 10 degrees.', 'The ball is on the five-yard line.', 'The ball is on the 5 yard line.', 'She met Professor Emeritus Dana Lee.',
+  'It was zero degrees.', 'It fell to 10 degrees.', 'The ball is on the 5 yard line.', 'She met Professor Emeritus Dana Lee.',
   'The project is underway.', 'They are under way too much stress.', 'They went to the season premiere.', 'The Premier League began.', 'The premier spoke.', 'It is a premier program.',
   'She ran 2 miles farther.', 'They need further discussion.', 'She is laying the book on the floor.', 'He was lying on the floor.', 'They are laying down rules.',
   'She works for Acme Inc.', 'The city of Burlingame agreed.', 'They watched “The City of Angels.”', 'The City of Burlingame Parks Department met.', 'Redwood City won.', 'The [draft] is due.',
   'She is entitled to a break.', 'She wrote a book titled “Home.”', 'He sat among friends.', '“He sat amongst friends,” Lee said.',
+  'They built a 6-foot wall.', 'He is 6 feet tall.', 'They ran a 3-mile race.', 'It is a 6 foot and 2 inch board.', 'A small-business owner spoke.', 'It seemed un-American to Lee.', 'It used an anti-inflation plan.',
+  'It is a sub-subparagraph.', 'They cooperate.', 'It is an easily remembered rule.', 'The problem 5 - 3 was easy.', 'She is 5 years old.',
 ];
 
 describe('guide rules', () => {

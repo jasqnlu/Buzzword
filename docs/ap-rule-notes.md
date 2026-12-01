@@ -161,7 +161,10 @@ All 24 listed rules were confirmed, including `ap.childcare`, `ap.seasons` and `
 - Prefixes: keep the hyphen before a capital and with doubled prefixes. `reelect` is closed up.
 - Kickoff and playoff are nouns; kick off and play off are the verbs.
 - Comprise: active voice only.
-- **Unsettled:** the notes say `5 yard line` has no hyphen, but P9 writes `5-yard line`. `ap.yardage` skips yard lines until someone rechecks.
+- Yard lines have no hyphen (`the 5 yard line`); gains do (`a 9-yard gain`). Looked up twice. P9 writes `5-yard line`, but the Stylebook lookup wins.
+- Hyphens: before a noun in ages and measurements (`a 6-foot man`), never with spaces around them, none after -ly adverbs.
+- Same vowel twice usually takes a hyphen (`anti-inflation`), but reelect, preeminent and cooperate are closed up.
+- Not checked by a rule: compound modifiers such as `small-business owner`, because a pattern can't tell which words go together.
 
 Also confirmed and added as alerts: `ap.underway`, `ap.premiere`, `ap.farther`, `ap.lay-lie`, `ap.company`, `ap.city-of`, `ap.brackets`, `ap.titled`, `ap.amid`.
 Not answered, so not added: `myself`, quotation marks around slang, how to write school years.

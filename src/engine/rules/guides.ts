@@ -57,13 +57,18 @@ export const GUIDE_RULES: Rule[] = [
     [/\b(\d{1,3})(?: year[- ]old|-year old)(s?)\b/g, (m, ctx) => (ctx.isSentenceStart(m.index) ? null : `${m[1]}-year-old${m[2]}`)],
     [new RegExp(`${WHOLE}(${AGES}) years old\\b`, 'gi'), (m, ctx) => { const n = figure(m[1], m.index, ctx); return n && `${n} years old`; }],
   ]),
-  card('ap.measurements', 'Numbers', 'Size and distance', 'Use figures for sizes, distances, speeds and temperatures.', 'Write 6 feet, 3 miles and 80 degrees. Spell out zero degrees.', 'apply', [
+  card('ap.measurements', 'Numbers', 'Size and distance', 'Use figures for sizes, distances, speeds and temperatures.', 'Write 6 feet, 3 miles and 80 degrees, and hyphenate before a noun: a 6-foot wall. Spell out zero degrees.', 'apply', [
     [new RegExp(`${WHOLE}(?<!\\b(?:whole|own|on|both) )(${NUMS})(?= (?:feet|inches|miles|yards|meters|kilometers|pounds|miles per hour)\\b)`, 'gi'), (m, ctx) => figure(m[1], m.index, ctx)],
     [new RegExp(`${WHOLE}(${Object.keys(TENS).join('|')})(?= degrees\\b(?! of\\b))`, 'gi'), (m, ctx) => figure(m[1], m.index, ctx)],
+    // "a 6 foot wall" and "a six-foot wall", but not "he is 6 feet tall".
+    [new RegExp(`(?<=\\b(?:a|an|the) )(${NUMS})[- ](foot|mile|pound|inch|meter)(?= (?!and\\b|or\\b|to\\b|tall\\b|wide\\b|long\\b|high\\b|deep\\b)[a-z]+)`, 'g'), (m) => `${NUM[m[1]]}-${m[2]}`],
+    [/(?<=\b(?:a|an|the) )(\d+) (foot|mile|pound|inch|meter)(?= (?!and\b|or\b|to\b|tall\b|wide\b|long\b|high\b|deep\b)[a-z]+)/g, (m) => `${m[1]}-${m[2]}`],
     [/(?<![\d.,-])0(?= degrees\b)/g, (m, ctx) => (ctx.isSentenceStart(m.index) ? 'Zero' : 'zero')],
   ]),
-  card('ap.yardage', 'Sports', 'Yardage uses figures', 'Use a figure with a hyphen for gains and plays.', 'Write a 9-yard gain and a 5-yard run.', 'apply', [
+  card('ap.yardage', 'Sports', 'Yardage uses figures', 'Use a figure. Gains and plays take a hyphen; yard lines don’t.', 'Write a 9-yard gain, a 5-yard run and the 5 yard line.', 'apply', [
     [new RegExp(`${WHOLE}(${NUMS})[- ]yard(?= (?:gain|loss|run|rush|pass|reception|penalty|touchdown|field goal)\\b)`, 'gi'), (m, ctx) => { const n = figure(m[1], m.index, ctx); return n && `${n}-yard`; }],
+    [new RegExp(`${WHOLE}(${NUMS})[- ]yard line\\b`, 'gi'), (m, ctx) => { const n = figure(m[1], m.index, ctx); return n && `${n} yard line`; }],
+    [/\b(\d{1,2})-yard line\b/g, (m) => `${m[1]} yard line`],
   ]),
   card('ap.scores', 'Sports', 'Scores use a hyphen', 'Write scores as figures with a hyphen.', 'Write won 28-14, not won 28 to 14. Votes do use to: 12 to 9.', 'apply', [
     // A score ends the phrase; "won 10 to 12 games" counts something.
@@ -75,6 +80,7 @@ export const GUIDE_RULES: Rule[] = [
   ]),
   card('ap.no-en-dash', 'Punctuation', 'Hyphen or long dash', 'AP uses hyphens in ranges and long dashes between phrases.', 'Write Jan. 1-4 and 9-11 a.m. Use a long dash with a space on each side in sentences.', 'apply', [
     [/(?<=\d) ?– ?(?=\d)/g, (m, ctx) => (/[+=×]|equation/.test(ctx.text.slice(Math.max(0, m.index - 24), m.index + 12)) ? null : '-')],
+    [/(?<=\b(?:won|lost|fell|was|Jan\.|Feb\.|March|April|May|June|July|Aug\.|Sept\.|Oct\.|Nov\.|Dec\.|pages|from) \d{1,3})(?: - | -|- )(?=\d{1,3}\b)/g, '-'],
     [/(?<=(?:day|\d|\.m\.)) ?– ?(?=(?:Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day|(?:Jan|Feb|March|April|May|June|July|Aug|Sept|Oct|Nov|Dec)|\d)(?<!\d ?– ?(?=\d))/g, '-'],
     [/(?<=[A-Za-z,”"]) (?:–|--) (?=[A-Za-z“"])(?!(?:Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day)/g, ' — '],
     [/(?<=[a-z])--(?=[a-z])/g, ' — '],
@@ -121,9 +127,12 @@ export const GUIDE_RULES: Rule[] = [
   ]),
 
   // ------------------------------------------------------------ Words
-  card('ap.prefixes', 'Words', 'No hyphen after the prefix', 'Pre-, post-, re- and out- usually join without a hyphen.', 'Write preseason, postgame and reschedule. Keep it in pre-K, and where the meaning would change (re-sign, re-create).', 'apply', [
+  card('ap.prefixes', 'Words', 'No hyphen after the prefix', 'Pre-, post-, re- and out- usually join without a hyphen.', 'Write preseason, postgame and reschedule. Keep it before a capital (un-American, pre-K), with a doubled prefix, and where the meaning would change (re-sign).', 'apply', [
     [/(?<!-)\b(pre|post)-(season|game|heat|school|test|pandemic|election|war|register)(ed|s|ing|er)?\b/gi, prefix],
     [/(?<!-)\b(re)-(elect|schedule|open|write|wrote|build|apply|applie|use|start|take)(d|ed|s|ing|ion)?\b/gi, prefix],
+    [/\b(co)-(operat(?:e|es|ed|ing|ion|ive))\b/gi, prefix],
+    [/\b(pre)-(eminent)\b/gi, prefix],
+    [/\b(un|anti|non)([A-Z][a-z]{3,})\b/g, (m) => `${m[1]}-${m[2]}`],
     [/(?<!-)\b(out)-(perform|score|play|run|ran|last)(d|ed|s|ing|ning)?\b(?!['’]s)/gi, prefix],
   ]),
   card('ap.sports-words', 'Sports', 'Sports spelling', 'This sports word has a set spelling.', 'Write halftime, playoff, kickoff, quarterback, touchdown, end zone, goal line, running back, tight end, hole-in-one and esports.', 'apply', [
@@ -151,7 +160,7 @@ export const GUIDE_RULES: Rule[] = [
     [/(?<!-)\bgen ?AI\b/gi, (m, ctx) => (ctx.inQuote(m.index) || /^ [A-Z]/.test(ctx.text.slice(m.index + m[0].length)) ? null : ctx.isSentenceStart(m.index) ? 'Generative AI' : 'generative AI')],
   ]),
   card('ap.ly-hyphen', 'Punctuation', 'No hyphen after -ly', 'Don’t put a hyphen after an adverb ending in -ly.', 'Write a newly built gym. Words like family-owned keep theirs, because family isn’t an adverb.', 'apply', [
-    [/\b(newly|highly|recently|fully|locally|environmentally|widely|freshly|poorly|badly|closely|clearly|carefully|specially|specifically|privately|publicly|federally|nationally|completely|heavily|lightly|brightly|deeply|finely|critically|previously|equally|rapidly|slowly|quickly|strongly|fairly|really|extremely|commonly|socially|academically|financially|individually|beautifully)-(?=[a-z])/gi, (m) => `${m[1]} `],
+    [/\b(newly|highly|recently|fully|locally|environmentally|widely|freshly|poorly|badly|closely|clearly|carefully|specially|specifically|privately|publicly|federally|nationally|completely|heavily|lightly|brightly|deeply|finely|critically|previously|equally|rapidly|slowly|quickly|strongly|fairly|really|extremely|commonly|socially|academically|financially|individually|beautifully|easily)-(?=[a-z])/gi, (m) => `${m[1]} `],
   ]),
   card('ap.comprise', 'Words', 'Composed of', 'It’s composed of, not comprised of.', 'The whole comprises its parts: The band comprises 12 players, or is composed of 12 players.', 'skip', [[/\bcomprised of\b/gi, 'composed of']]),
   card('ap.syllabuses', 'Words', 'Syllabuses', 'The plural is syllabuses.', 'Write syllabuses, not syllabi.', 'skip', [[/\bsyllabi\b(?![’'])/gi, 'syllabuses']]),
