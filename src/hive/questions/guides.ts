@@ -82,7 +82,7 @@ const ROWS: Record<string, Row[]> = {
   'ap.ly-hyphen': [
     ['The %c has an ', 'easily-remembered', 'easily remembered', 'easilyremembered', ' name.'],
     ['The %c toured the ', 'newly-built', 'newly built', 'newlybuilt', ' gym.'], ['The %c is a ', 'highly-ranked', 'highly ranked', 'highlyranked', ' group.'], ['The %c used ', 'locally-grown', 'locally grown', 'locallygrown', ' food.'],
-    ['The %c has a ', 'recently-elected', 'recently elected', 'recentlyelected', ' president.'], ['The %c made ', 'environmentally-friendly', 'environmentally friendly', 'environmentallyfriendly', ' bags.'],
+    ['The %c has a ', 'recently-elected', 'recently elected', 'recentlyelected', ' president.'], ['The %c made ', 'environmentally-friendly', 'environmentally friendly', 'environmentaly friendly', ' bags.'],
   ],
   'ap.comprise': ['12 members', 'two teams', 'juniors and seniors', 'four committees', 'new students'].map((x): Row => ['The %c is ', 'comprised of', 'composed of', 'comprising of', ` ${x}.`]),
   'ap.syllabuses': ['before school', 'online', 'on Monday', 'for parents', 'in the library'].map((x): Row => ['The %c collected ', 'syllabi', 'syllabuses', 'syllabus', ` ${x}.`]),

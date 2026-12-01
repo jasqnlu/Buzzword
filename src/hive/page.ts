@@ -4,6 +4,7 @@ import { QUIZ_INFO } from '../engine/engine';
 import { DEFAULT_SETTINGS, type Settings } from '../engine/types';
 import { CELL_DEFS } from './art';
 import { boardView, esc, levelText, renderBoard } from './board';
+import { fitText, keepFitting } from './fit';
 import { mergeStates } from './game';
 import { createSounds } from './sound';
 import { chromeSync, loadHive, localKV, saveHive, type KeyValue } from './store';
@@ -53,12 +54,14 @@ export async function boot(root: HTMLElement): Promise<void> {
     },
     showBoard(changed = []) {
       root.innerHTML = renderBoard(boardView(app.state, app.flagged));
+      fitText(root);
       for (const id of changed) root.querySelector(`[data-rule="${CSS.escape(id)}"]`)?.classList.add('just-filled');
       if (changed.length) root.querySelector('.fly-1')?.classList.add('is-celebrating');
     },
   };
 
   document.body.insertAdjacentHTML('afterbegin', CELL_DEFS);
+  keepFitting(root);
   root.addEventListener('click', (event) => {
     const el = (event.target as HTMLElement).closest<HTMLElement>('[data-act], [data-rule]');
     if (!el) return;

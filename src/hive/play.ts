@@ -11,6 +11,7 @@ import { setRoundStarter, type HiveApp } from './page';
 import { startCopyDesk } from './play-copydesk';
 import { seededRng, shuffle } from './rng';
 import { buildRound, buildSwarm, type RoundQuestion } from './round';
+import { fitText, longestWord } from './fit';
 import { answerQuestion, finishRound, type AnswerOutcome } from './session';
 import type { GamePrefs } from './types';
 
@@ -25,7 +26,7 @@ const ASK: Record<RoundQuestion['mode'], string> = {
 /** Show doubled spaces so spacing questions can be seen. */
 function show(text: string, ruleId: string): string {
   const safe = esc(text);
-  return ruleId === 'house.one-space' ? safe.replace(/ {2,}/g, (m) => `<span class="space" aria-label="${m.length} spaces">${'·'.repeat(m.length)}</span>`) : safe;
+  return ruleId === 'house.one-space' ? safe.replace(/ {2,}/g, (m) => `<span class="space" aria-label="${m.length} spaces">${'·'.repeat(m.length)}</span><wbr>`) : safe;
 }
 
 const DEADLINE_MS = 60_000;
@@ -91,8 +92,9 @@ function startRound(app: HiveApp, focusRule?: string, prefs?: GamePrefs) {
     const slot = q.question.slots[0];
     if (q.mode === 'pick') {
       const choices = shuffle(rng, [slot.answers[0], ...slot.options.slice(0, 2)]);
-      return `<div class="hexes" role="group" aria-label="Choices">${choices.map((c) =>
-        `<button class="hex" data-act="pick" data-value="${esc(c)}">${cellSvg(0, false)}<span>${show(c, slot.ruleId)}</span></button>`).join('')}</div>`;
+      const big = choices.some((c) => longestWord(c) > 10 || c.length > 26) ? ' big' : '';
+      return `<div class="hexes${big}" role="group" aria-label="Choices">${choices.map((c) =>
+        `<button class="hex" data-act="pick" data-value="${esc(c)}">${cellSvg(0, false)}<span class="hex-text"><span>${show(c, slot.ruleId)}</span></span></button>`).join('')}</div>`;
     }
     if (q.mode === 'type') {
       return `<label class="qlabel" for="fix">Your fix for “${show(slot.wrong, slot.ruleId)}”</label>
@@ -143,6 +145,7 @@ function startRound(app: HiveApp, focusRule?: string, prefs?: GamePrefs) {
         <button class="link" data-act="quit">Back to the hive</button>
       </div>
     </div>`;
+    fitText(root);
   }
 
   function begin() {
