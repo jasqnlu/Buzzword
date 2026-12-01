@@ -56,6 +56,7 @@ describe('house.full-name-first', () => {
   it.each([
     'Ortega said hi. “Yes,” coach Sam Ortega said. They like Ortega.',
     '“Fun,” Ortega said. “Yes,” coach Sam Ortega said. “Fun,” Ortega said.', // once
+    '“Great,” Ortega said. Coach Sam Ortega ran.', // one line
     'They like Ortega. “Yes,” said Ortega. “Yes,” coach Sam Ortega said.', // the first one that’s surely a name
     'They like Ortega. “Yes,” Ortega said. “Yes,” coach Sam Ortega said.',
     'We saw Coach Ortega. “Yes,” coach Sam Ortega said.',
@@ -107,6 +108,9 @@ describe('house.full-name-first', () => {
     'They met sophomore Ortega there. “Yes,” coach Sam Ortega said.',
     'Maya Brooks breaks the school record.\n\nSenior Maya Brooks ran. “Fun,” Brooks said.',
     'Maya Brooks breaks the school record.\n\n“Fun,” Brooks said. Senior Ana Ruiz, 17, smiled.',
+    'Belzer says no to phones.\n\nPrincipal Paul Belzer banned them. “Fun,” Belzer said.',
+    'Panthers Thank Coach Ortega.\n\nCoach Sam Ortega left. “Fun,” Ortega said.',
+    '“We are ready,” Belzer says.\n\nPrincipal Paul Belzer spoke Friday. “Fun,” Belzer said.',
     'The senior French classes met. “Fun,” senior Nora French said. They like French.',
     'The roster: Maya Brooks ran.\n“Fun,” Brooks said. “Yes,” senior Maya Brooks said.', // a list came first
     'A: Coach Ortega is great, they think so.\n“Yes,” coach Sam Ortega said. They like Ortega.',
@@ -123,6 +127,7 @@ describe('house.last-name-after', () => {
     [`${first} Sam Ortega left.`, 'Sam Ortega', 'Ortega'],
     ['Senior Maya Brooks broke the record Friday.\n\n“Fun,” Brooks said. Later Maya Brooks won.', 'Maya Brooks', 'Brooks'],
     ['Coach Sam Ortega broke the record Friday.\n\nThen Sam Ortega left. “Fun,” Ortega said.\nThen Sam Ortega won.', 'Sam Ortega', 'Ortega'],
+    ['Sam Ortega breaks the school record.\nBy Eli Hart\n\nCoach Sam Ortega ran. “Fun,” Ortega said.\nSam Ortega won.', 'Sam Ortega', 'Ortega'],
     ['Coach Sam Ortega broke the record Friday.\n\nThey left.\nThen Sam Ortega won. “Fun,” Ortega said.', 'Sam Ortega', 'Ortega'],
     [`${first} They like Eli Hart and Sam Ortega.`, 'Sam Ortega', 'Ortega'],
     [`${first} Its leader, Eli Hart, taught Sam Ortega today.`, 'Sam Ortega', 'Ortega'],
@@ -162,6 +167,8 @@ describe('house.last-name-after', () => {
     'Senior Maya Brooks, 17, said hi. Mr. Brooks left. They saw Maya Brooks.',
     'Senior Maya Brooks, 17, said hi. They saw junior Brooks Lee, 16. They saw Maya Brooks.', // a first name too
     'We saw coach Sam Ortega Jr. and left. “Yes,” Ortega said. Sam Ortega Sr. left.',
+    ...['By Eli Hart', 'By Eli Hart, staff writer.', 'Photo by Eli Hart.', 'A record falls', 'By Eli Hart\n\nPhoto by Ana Ruiz.']
+      .map((line) => `Maya Brooks breaks the school record.\n${line}\n\nSenior Maya Brooks ran. “Fun,” Brooks said.`),
     `${first} They saw Sam Ortega Field.`,
     `${first} They saw Sam Ortega Jr. there.`,
     `${first} They saw Sam Ortega, III, there.`,

@@ -85,11 +85,12 @@ const fullNameFirst: Rule = {
   find(ctx) {
     if (!ctx.names) return [];
     const { text, quiet, aside, fulls, surelyName, wordBefore } = reader(ctx);
+    const lead = leadEnd(text);
     const named = (m: Span) => surelyName(m) && (saidBy(text, m.start, m.end) ||
       (isRole(wordBefore(m.start)) && !CLASS_YEAR.test(wordBefore(m.start)) && !THING_AFTER.test(text.slice(m.end, m.end + 20)) && !PLURAL.test(text.slice(m.end, m.end + 30))));
     return ctx.story.people.flatMap((p) => {
       const full = fulls(p).find((m) => !aside(m));
-      const last = p.mentions.find((m) => m.kind === 'last' && !quiet(m) && !aside(m) && named(m));
+      const last = p.mentions.find((m) => m.kind === 'last' && m.start > lead && !quiet(m) && !aside(m) && named(m));
       if (p.shared || !full || !last || last.start > full.start) return [];
       // The full name may be hidden, or given another way ("Sam “Sammy” Ortega").
       const before = text.slice(0, last.start);
@@ -109,8 +110,7 @@ const lastNameAfter: Rule = {
     if (!ctx.names) return [];
     const { text, aside, fulls, wordBefore, isSentenceStart, sentence, suffix } = reader(ctx);
     const lead = leadEnd(text);
-    const second = lead < 0 ? -1 : lead + text.slice(lead).search(/\S/);
-    const secondEnd = lead < 0 ? -1 : second + lineOf(text, second).length;
+    const secondEnd = lead < 0 ? -1 : findLines(text).find((l) => l.end > lead && !l.headline)?.end ?? -1;
     return ctx.story.people.flatMap((p) => {
       const [first, ...again] = fulls(p).filter((m) => !aside(m));
       if (p.shared || !first || !again.length) return [];
