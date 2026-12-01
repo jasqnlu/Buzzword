@@ -2,26 +2,28 @@
 
 const list = (words: string) => new Set(words.split(' '));
 export const PARTICLES = list('de la del van von');
-/** Lowercase right before a name, one of these is enough. Plurals match too. */
-export const STRONG_ROLES = list('freshman freshmen sophomore junior senior alumnus alumna mr mrs ms dr coach teacher principal superintendent professor emeritus counselor ' +
+/** Class years, jobs and titles. Plurals match too. */
+const ROLES = list('freshman freshmen sophomore junior senior alumnus alumna mr mrs ms dr coach teacher principal superintendent professor emeritus counselor ' +
   'librarian custodian secretary adviser advisor director manager president treasurer commissioner representative editor editor-in-chief reporter writer ' +
   'photographer captain co-captain mayor governor gov senator sen congressman congresswoman rep dean trainer nurse ' +
-  'trustee councilmember chancellor officer judge chair chef reverend');
-export const WEAK_ROLES = list('student athlete player goalkeeper goalie quarterback midfielder forward defender pitcher catcher runner swimmer guard twin sister brother');
+  'trustee councilmember chancellor officer judge chair chef reverend ' +
+  'student athlete player goalkeeper goalie quarterback midfielder forward defender pitcher catcher runner swimmer guard twin sister brother');
 /** Part of a title, but not one alone. */
 export const TITLE_PART = /^(?:Head|Vice|Assistant|Associate|Deputy)$/;
 /** After "junior Spanish Literature", these mean it's no name. */
 export const THING_AFTER = /^[ \u00a0](?:class|classes|course|essay|account|page|team|program|project|test|exam|teacher|student|fan|ticket|game|member|meeting)s?\b/;
 export const ARTICLE = /^(?:the|an?)$/i;
-export const PREPOSITION = /^(?:at|from|for|of|with|in|to|by)$/i;
+export const PREPOSITION = /^(?:at|from|for|of|with|in|to|by|near|around)$/i;
 export const SUFFIX = /^(?:Jr|Sr|II|III|IV)$/;
 /** "King Jr. Day" is more than the person. */
 export const NAME_AFTER_SUFFIX = /^,?[ \u00a0](?:Jr|Sr|II|III|IV)\.?[ \u00a0]\p{Lu}/u;
-export const GROUP_LAST = /^(?:League|Club|Council|Center|Festival|Classic|Academy|Week|Day|Night)$/;
+export const GROUP_LAST = /^(?:League|Club|Council|Center|Festival|Classic|Academy|Week|Day|Night|Society|Fund|Association|Foundation|Award|Scholarship)$/;
 /** Last words of places and groups: never a person, but not enough for a group. */
 export const NOT_LAST_NAME = list('Society Fund Foundation Association Coalition Committee Union Network Organization Program Project Board Department District Team Class ' +
   'School College University Library Theater Theatre Gym Auditorium Stadium Field Park Court House Hall Building Church Hospital Museum Cafe Street St Avenue Ave Boulevard Blvd Road Drive Lane ' +
-  'Valley Bay Beach City County Island Games Olympics Tournament Championship Championships Cup Bowl Award Awards Prom Dance Football Basketball Soccer Volleyball Baseball Softball Tennis Devils Company Inc');
+  'Valley Bay Beach City County Island Games Olympics Tournament Championship Championships Cup Bowl Award Awards Scholarship Prom Dance Football Basketball Soccer Volleyball Baseball Softball Tennis Devils Company Inc');
+/** The ones above that are also surnames. */
+export const SURNAMES = list('Park Street Church Hall Field House Lane');
 /** First words of places. */
 export const NOT_FIRST_NAME = list('San Santa Los Las New North South East West United High Half');
 export const CALENDAR = /^(?:(?:Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)days?|January|February|March|April|May|June|July|August|September|October|November|December|Jan|Feb|Mar|Apr|Aug|Sept|Sep|Oct|Nov|Dec)$/;
@@ -33,13 +35,13 @@ export const STARTERS = list('a an the i he she it we you they his her its our m
   'is are was were has have had do does did can could would should not no yes now today yesterday tonight later still also even only instead however meanwhile ' +
   'both each every many most some all another one two three four five six seven eight nine ten first last next finally recently usually sometimes often again here there former');
 
-export const isStrongRole = (word: string) => hasRole(STRONG_ROLES, word);
-export const isRole = (word: string) => isStrongRole(word) || hasRole(WEAK_ROLES, word);
-
-function hasRole(roles: Set<string>, word: string): boolean {
+export function isRole(word: string): boolean {
   const w = word.toLowerCase();
-  return [w, w.slice(w.lastIndexOf('-') + 1)].some((x) => roles.has(x) || (x.endsWith('s') && roles.has(x.slice(0, -1))));
+  return [w, w.slice(w.lastIndexOf('-') + 1)].some((x) => ROLES.has(roleName(x)));
 }
 
-/** The same for coach, Coach and coaches. */
-export const roleName = (word: string) => word.toLowerCase().replace(/s$/, '');
+/** The same for coach, Coach and coaches, but not for Mr. and Mrs. */
+export function roleName(word: string): string {
+  const w = word.toLowerCase();
+  return [w, w.replace(/s$/, ''), w.replace(/es$/, '')].find((x) => ROLES.has(x)) ?? w;
+}

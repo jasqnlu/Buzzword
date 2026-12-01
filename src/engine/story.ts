@@ -4,7 +4,7 @@
 import { inTitle } from './certainty';
 import {
   ARTICLE, CALENDAR, GROUP_LAST, MONTH_NAME, NAME_AFTER_SUFFIX, NOT_FIRST_NAME, NOT_LAST_NAME, PARTICLES,
-  PREPOSITION, STARTERS, SUFFIX, THING_AFTER, TITLE_PART, isRole, isStrongRole, roleName,
+  PREPOSITION, STARTERS, SUFFIX, SURNAMES, THING_AFTER, TITLE_PART, isRole, roleName,
 } from './story-words';
 import { textHelpers } from './text';
 
@@ -82,6 +82,15 @@ export function buildStoryMap(text: string): StoryMap {
     candidates.push({ from, to, core: isCore ? core : -1, start, end, key: isCore ? nameKey(core, to) : keyOf(from, to), group: false, strong: false });
   }
 
+  for (const c of candidates) {
+    const before = joined(c.from) ? tokens[c.from - 1] : null;
+    const [firstWord, lastWord] = [tokens[c.from].word, tokens[c.to].word];
+    const the = before?.word.toLowerCase() === 'the' && !ctx.isSentenceStart(before.start);
+    const title = isRole(firstWord) || TITLE_PART.test(firstWord) || isRole(lastWord);
+    c.group = GROUP_LAST.test(lastWord) || (the && !title) || inTitle(ctx, c.start, c.end);
+    c.strong = /^the$/i.test(before?.word ?? '') && GROUP_LAST.test(lastWord);
+  }
+
   const byKey = new Map<string, Candidate[]>();
   for (const c of candidates) add(byKey, c.key, c);
   /** Words in the last name, for "Maria Garcia Lopez" when the story also says "Garcia Lopez". */
@@ -133,6 +142,7 @@ export function buildStoryMap(text: string): StoryMap {
       const short = words.slice(n).join(' ');
       const shorts = byKey.get(short);
       if (!shorts || shorts[0].core < 0) continue;
+      if ([...all, ...shorts].some((x) => x.group)) break;
       const roles = [all, shorts].map((x) => x.some((y) => roleBefore(y.core)));
       const bare = aloneAt(words[words.length - 1]).length > 0;
       if (PARTICLES.has(words[n]) || (roles[0] && !roles[1] && !bare)) {
@@ -156,17 +166,19 @@ export function buildStoryMap(text: string): StoryMap {
     return i;
   }
 
-  const canBe = (c: Candidate) => c.core >= 0 && couldBePerson(tokens.slice(c.core, c.to + 1), false);
-  /** The kinds of person evidence at one place. "strong" is enough alone, otherwise two kinds. */
+  const canBe = (c: Candidate): boolean => {
+    if (c.core < 0 || c.strong || lineAt(c.start).noEvidence) return false;
+    const surname = !!roleBefore(c.core) && !tokens[c.core - 1].cap && SURNAMES.has(tokens[c.to].word);
+    return couldBePerson(tokens.slice(c.core, c.to + 1), surname);
+  };
+  /** The kinds of person evidence at one place. A person needs two different kinds. */
   const evidence = (c: Candidate): string[] => {
-    const role = roleBefore(c.core);
-    const strong = !!role && !tokens[c.core - 1].cap && isStrongRole(role);
-    if (c.core < 0 || lineAt(c.start).noEvidence || !couldBePerson(tokens.slice(c.core, c.to + 1), strong)) return [];
+    if (!canBe(c)) return [];
     const before = joined(c.from) ? tokens[c.from - 1].word : '';
     const { next, possessive } = tokens[c.to];
     const after = text.slice(next, next + 60);
     const kinds: string[] = [];
-    if (role && !THING_AFTER.test(after)) kinds.push(strong ? 'strong' : 'role');
+    if (roleBefore(c.core) && !THING_AFTER.test(after)) kinds.push('role');
     if (!ARTICLE.test(before) && !PREPOSITION.test(before)) {
       const aside = /^, (?:an? (?:freshman|sophomore|junior|senior)\b|(?:\d{1,3}|freshman|sophomore|junior|senior)(?=[,.;)]|\s*$))/.exec(after)?.[0] ?? '';
       const said = /^,? (?:also |has |had )?(?:said|says)\b/.test(after.slice(aside.length)) && !possessive;
@@ -175,29 +187,20 @@ export function buildStoryMap(text: string): StoryMap {
     }
     return kinds;
   };
-  for (const c of candidates) {
-    const before = joined(c.from) ? tokens[c.from - 1] : null;
-    const [firstWord, lastWord] = [tokens[c.from].word, tokens[c.to].word];
-    const the = before?.word.toLowerCase() === 'the' && !ctx.isSentenceStart(before.start);
-    const title = isRole(firstWord) || TITLE_PART.test(firstWord) || isRole(lastWord);
-    c.group = GROUP_LAST.test(lastWord) || (the && !title) || inTitle(ctx, c.start, c.end);
-    c.strong = the && GROUP_LAST.test(lastWord);
-  }
-
   // Both kinds of evidence, or neither: say nothing.
   const named: StoryMap['named'] = [];
   const people: Person[] = [];
   const known: Array<{ person: Person; key: string; last: string }> = [];
   for (const [key, all] of byKey) {
     const kinds = new Set(all.flatMap(evidence));
-    const later = all.some((c) => canBe(c) && !lineAt(c.start).noEvidence) && uses(key).some((a) => a.start > all[0].end && !a.sentence && !a.headline);
+    const later = all.some(canBe) && uses(key).some((a) => a.start > all[0].end && !a.sentence && !a.headline);
     if (later) kinds.add('later');
     const isPerson = kinds.size > 0;
     const isGroup = all.some((c) => c.group);
     for (const c of all) if (c.strong || (isGroup && !isPerson)) named.push({ start: c.start, end: c.end });
     const c = all[0];
     if (c.core < 0) continue;
-    if (isGroup || !(kinds.has('strong') || kinds.size > 1)) {
+    if (isGroup || kinds.size < 2) {
       if (!isGroup || isPerson) unclear.push(key);
       continue;
     }
