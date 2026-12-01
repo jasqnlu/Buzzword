@@ -294,6 +294,35 @@ describe('alerts with a likely fix', () => {
   });
 });
 
+describe('fixes offered on alerts', () => {
+  const midnight = (text: string) => check(text).filter((i) => i.ruleId === 'house.noon-midnight');
+  it.each([
+    'The lock-in ends at 12 a.m. Monday.',
+    'It ends at 12 a.m. Dec. 5.',
+    'It ends at 12 a.m. on Monday.',
+    'It ends at 12 a.m., Dec. 5.',
+    'It ends at 12:00 AM Saturday, May 8.',
+  ])('asks which night: %s', (text) => {
+    expect(midnight(text)).toMatchObject([
+      { safe: false, replacement: null, hint: 'Say which night: 11:59 p.m. or 12:01 a.m. and the day' },
+    ]);
+  });
+  it.each([
+    'It ends at 12 a.m.',
+    'It ends at 12 a.m.\nMonday is a holiday.',
+    'It ends at 12 a.m. Marching starts later.',
+  ])('still offers midnight: %s', (text) => {
+    expect(midnight(text)).toHaveLength(1);
+    expect(midnight(text)[0].replacement).toMatch(/^midnight/);
+  });
+  // An alert, as before: the period after p.m. could end the sentence.
+  it('12 p.m. Monday still becomes noon', () => {
+    const text = 'Lunch is at 12 p.m. Monday.';
+    const issues = midnight(text);
+    expect(applySafeFixes(text, issues.map((i) => ({ ...i, safe: true })))).toBe('Lunch is at noon Monday.');
+  });
+});
+
 describe('correct sentences never get a suggestion', () => {
   it.each(CORRECT_SENTENCES)('%s', (text) => {
     expect(check(text).filter((i) => i.safe).map((i) => `${i.ruleId}: ${i.original} -> ${i.replacement}`)).toEqual([]);

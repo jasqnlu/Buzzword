@@ -99,6 +99,9 @@ const noonMidnight: RuleInfo = {
   why: 'Many readers mix up 12 a.m. and 12 p.m. Never put a 12 in front: “noon,” not “12 noon.”',
 };
 
+/** "12 a.m. Monday" or "12 a.m. on Dec. 5": midnight alone wouldn't say which night. */
+const DAY_OR_MONTH_NEXT = new RegExp(`^,?[ \\t\\u00a0]*(?:on[ \\t\\u00a0]+)?(?:(?:Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)days?|${monthNames})\\b`);
+
 export const apTimes: Rule = {
   id: 'ap.times', pack: 'ap', category: 'Times', title: 'Time of day',
   safe: true, inQuotes: 'apply', priority: 2,
@@ -115,8 +118,12 @@ export const apTimes: Rule = {
         if (hour < 1 || hour > 12 || (min && Number(min) > 59)) return null;
         const half = m[3].toLowerCase() === 'a' ? 'a.m.' : 'p.m.';
         if (hour === 12 && (!min || min === '00')) {
+          const end = m.index + m[0].length;
+          if (half === 'a.m.' && DAY_OR_MONTH_NEXT.test(ctx.text.slice(end))) {
+            return { start: m.index, end, ruleId: noonMidnight.id, hint: 'Say which night: 11:59 p.m. or 12:01 a.m. and the day' };
+          }
           const word = half === 'p.m.' ? 'noon' : 'midnight';
-          return fixPeriods(ctx, { start: m.index, end: m.index + m[0].length, replacement: word, ruleId: noonMidnight.id });
+          return fixPeriods(ctx, { start: m.index, end, replacement: word, ruleId: noonMidnight.id });
         }
         const fixed = `${hour}${min && min !== '00' ? `:${min}` : ''} ${half}`;
         return changed(m.index, m[0], fixed);
