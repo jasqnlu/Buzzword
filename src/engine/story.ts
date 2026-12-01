@@ -3,7 +3,7 @@
 
 import { inTitle } from './certainty';
 import {
-  AGE_OR_YEAR, ARTICLE, BEFORE_SCORE, BYLINE, CALENDAR, GROUP_LAST, MONTH_NAME, NAME_AFTER_SUFFIX, NEXT_SCORE, NOT_FIRST_NAME, NOT_LAST_NAME, PARTICLES,
+  AGE_OR_YEAR, ARTICLE, BEFORE_SCORE, BYLINE, CALENDAR, CAPTION, GROUP_LAST, MONTH_NAME, NAME_AFTER_SUFFIX, NEXT_SCORE, NOT_FIRST_NAME, NOT_LAST_NAME, PARTICLES,
   PREPOSITION, SAID, STARTERS, SUFFIX, SURNAMES, THING_AFTER, TITLE_PART, isRole, roleName,
 } from './story-words';
 import { textHelpers } from './text';
@@ -310,16 +310,32 @@ interface Alone { start: number; end: number; before?: string; title: string | n
 
 export interface Line { end: number; headline: boolean; noEvidence: boolean }
 
-/** A headline is short with no end punctuation, or a photo caption or byline. */
+const SMALL = /^(?:a|an|and|as|at|but|by|for|from|in|of|on|or|the|to|vs|with)$/;
+
+/** One sentence of under 15 words. */
+export function isShortSentence(line: string): boolean {
+  if (line.split(/\s+/).length >= 15) return false;
+  const { isSentenceStart } = textHelpers(line);
+  return ![...line.matchAll(/(?<=\s)\S/g)].some((m) => isSentenceStart(m.index));
+}
+
+/** A headline is short with no end punctuation, a question or an exclamation, or a title-case first line. Captions and bylines count too. */
 export function findLines(text: string): Line[] {
   let at = 0;
+  let first = true;
   return text.split('\n').map((raw) => {
     const end = at + raw.length;
     at = end + 1;
     const line = raw.trim();
-    const caption = /^(?:Photo|Caption)\b/.test(line) || BYLINE.test(line);
-    const short = !/[.!?…][”"’')]*$/.test(line) && line.split(/\s+/).length < 15;
-    const question = line.endsWith('?') && line.split(/\s+/).length < 15;
-    return { end, headline: caption || short, noEvidence: caption || short || question };
+    const opens = first && line !== '' && /\S/.test(text.slice(end));
+    if (line) first = false;
+    const caption = CAPTION.test(line) || BYLINE.test(line);
+    const few = line.split(/\s+/).length < 15;
+    const short = few && !/[.!?…][”"’')]*$/.test(line);
+    const words = line.match(/[\p{L}\p{N}]+(?:[’'-][\p{L}\p{N}]+)*/gu) ?? [];
+    const titleCase = opens && few && words.length > 1 && words.every((w) => SMALL.test(w) || !/^\p{Ll}/u.test(w));
+    const loud = few && /[?!][”"’')]*$/.test(line);
+    const headline = caption || short || ((titleCase || loud) && isShortSentence(line));
+    return { end, headline, noEvidence: headline || (few && line.endsWith('?')) };
   });
 }

@@ -14,14 +14,16 @@ export const TITLE_PART = /^(?:Head|Vice|Assistant|Associate|Deputy)$/;
 export const THING_AFTER = /^[ \u00a0](?:class|classes|course|essay|account|page|team|program|project|test|exam|teacher|student|fan|ticket|game|member|meeting)s?\b/;
 export const ARTICLE = /^(?:the|an?)$/i;
 export const PREPOSITION = /^(?:at|from|for|of|with|in|to|by|near|around)$/i;
-export const SAID = /^,? (?:also |has |had )?(?:said|says)\b/;
+export const SAID = /^,?[ \u00a0](?:(?:also|has|had)[ \u00a0])?(?:said|says)\b/;
 /** ", 17," or ", a senior": an age from 13 to 99, or a class year. */
 export const AGE_OR_YEAR = /^, (?:an? (?:freshman|sophomore|junior|senior)\b(?![ \u00a0-](?:varsity|college|high))|(?:1[3-9]|[2-9]\d|freshman|sophomore|junior|senior)(?=[,.;)]|\s*$))/;
 /** In "beat Menlo Atherton, 65," the number may be a score. */
 export const BEFORE_SCORE = /\b(?:beat|beats|beating|beaten|defeat\w*|top(?:s|ped|ping)|edg(?:es?|ed|ing)|down(?:s|ed|ing)|upset\w*|swept|sweeps?|rout\w*|crush\w*|blank\w*|out(?:scor|last)\w*|trail\w*|lead|leads|led|scor(?:es?|ed|ing)|final|win|wins|won|lost|loss|losing|over|against|past|vs?)\b|\d[,;]?[ \u00a0]$/i;
 export const NEXT_SCORE = /^[,;]? (?:(?:to|beat|beats|defeat\w*|topp\w*|edg\w*|over|lost|fell|won over)\b|\p{Lu}[\p{L}’' -]*,? \d)/u;
 /** "By Maya Brooks, staff writer" alone on its line. */
-export const BYLINE = /^By:?(?: (?:\p{Lu}[\p{L}’'-]*|de|la|del|van|von|and|staff|writer|editor|reporter|photographer|columnist)[,.]?)+$/u;
+export const BYLINE = /^By:?(?:[ \u00a0](?:\p{Lu}[\p{L}’'-]*|de|la|del|van|von|and|staff|writer|editor|reporter|photographer|columnist)[,.]?)+$/u;
+/** Starts a photo caption or a credit. */
+export const CAPTION = /^[([]?(?:photos?|captions?|cutline|courtesy of|(?:graphic|illustration|art|photo|video)s? by)\b/i;
 export const SUFFIX = /^(?:Jr|Sr|II|III|IV)$/;
 /** "King Jr. Day" is more than the person. */
 export const NAME_AFTER_SUFFIX = /^,?[ \u00a0](?:Jr|Sr|II|III|IV)\.?[ \u00a0]\p{Lu}/u;
