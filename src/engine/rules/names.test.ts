@@ -284,7 +284,6 @@ describe('photo captions', () => {
     `${caption} (Photo courtesy of Dana Lee.)`,
     `${full} (Photos by Dana Lee.)`,
     `${caption} (Courtesy of Dana Lee.)`,
-    ...['Photo by Dana Lee', 'Photos by Dana Lee.', '(Photo courtesy of Dana Lee)', 'Courtesy of Dana Lee', 'Photo credit: Dana Lee'].flatMap((credit) => [`${caption}\n${credit}`, `${full}\n${credit}`]),
   ];
   it.each(captions)('doesn’t flag a name in %s', (text) => expect(flags(`${first}\n${text}\nThey left.`)).toEqual([]));
   it.each(captions)('doesn’t count as the first time: %s', (text) => {
@@ -293,10 +292,14 @@ describe('photo captions', () => {
   });
   it('covers ASB', () => {
     expect(flags('They left.\nASB paints a mural on Aug. 30. (Photo courtesy of Dana Lee.)')).toEqual([]);
-    expect(flags('They left.\nASB paints a mural on Aug. 30.\nPhoto by Dana Lee')).toEqual([]);
+  });
+  it('counts a story paragraph before a photo credit', () => {
+    const story = 'Senior Maya Brooks broke the school record at the meet on Friday, and her team won.\nPhoto by Dana Lee\n“Great,” Brooks said.';
+    expect(flags(story)).toEqual([]);
+    expect(flags(`${story} Then Maya Brooks left.`)).toEqual(['last-name-after: Maya Brooks']);
   });
   it.each([
-    `${first}\nThen Opal Renfro left.\n\nPhoto by Dana Lee`, // not directly before
+    `${first}\nThen Opal Renfro left.\nPhoto by Dana Lee`, // a credit on the next line says nothing
     `${first}\nThen Opal Renfro left (photos are below).`,
     `${first}\nThen Opal Renfro left (Photography is next).`,
     `${first}\nThen Opal Renfro left.\nPhotos of it are online now, as they said.`,

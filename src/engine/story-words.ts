@@ -31,8 +31,6 @@ export const BYLINE = /^By:?(?:[ \u00a0](?:\p{Lu}[\p{L}’'-]*|de|la|del|van|von
 export const CAPTION = /^[([]?(?:photos?|captions?|cutline|courtesy of|(?:graphic|illustration|art|photo|video)s? by)\b/i;
 /** A caption with its credit in it: "Maya Brooks runs. (Photo courtesy of Dana Lee)" */
 export const CREDIT_INSIDE = /\((?:Photos?|Courtesy)\b/;
-/** A photo credit alone on its line. The line before it is its caption. */
-export const CREDIT_LINE = /^[([]?(?:photos? (?:by|credits?|courtesy)|courtesy of)\b/i;
 export const SUFFIX = /^(?:Jr|Sr|II|III|IV)$/;
 /** "King Jr. Day" is more than the person. */
 export const NAME_AFTER_SUFFIX = /^,?[ \u00a0](?:Jr|Sr|II|III|IV)\.?[ \u00a0]\p{Lu}/u;

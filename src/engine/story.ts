@@ -3,7 +3,7 @@
 
 import { inTitle } from './certainty';
 import {
-  AGE_OR_YEAR, ARTICLE, BEFORE_SCORE, BYLINE, CALENDAR, CAPTION, CREDIT_INSIDE, CREDIT_LINE, GROUP_LAST, MONTH_NAME, NAME_AFTER_SUFFIX, NEXT_SCORE, NOT_FIRST_NAME, NOT_LAST_NAME, PARTICLES,
+  AGE_OR_YEAR, ARTICLE, BEFORE_SCORE, BYLINE, CALENDAR, CAPTION, CREDIT_INSIDE, GROUP_LAST, MONTH_NAME, NAME_AFTER_SUFFIX, NEXT_SCORE, NOT_FIRST_NAME, NOT_LAST_NAME, PARTICLES,
   PREPOSITION, SAID, SAID_OTHER, STARTERS, SUFFIX, SURNAMES, THING_AFTER, TITLE_PART, isRole, roleName, saidBy,
 } from './story-words';
 import { textHelpers } from './text';
@@ -308,7 +308,7 @@ interface Alone { start: number; end: number; before?: string; title: string | n
 
 export interface Line {
   end: number; headline: boolean; noEvidence: boolean;
-  /** A headline, or a caption known by its photo credit. Name rules skip it. */
+  /** A headline, or a caption with its photo credit inside. Name rules skip it. */
   quiet: boolean;
 }
 
@@ -322,7 +322,7 @@ export function isShortSentence(line: string): boolean {
 /** A headline is short with no end punctuation, a question or an exclamation. Captions and bylines count too. */
 export function findLines(text: string): Line[] {
   let at = 0;
-  return text.split('\n').map((raw, i, all) => {
+  return text.split('\n').map((raw) => {
     const end = at + raw.length;
     at = end + 1;
     const line = raw.trim();
@@ -331,7 +331,6 @@ export function findLines(text: string): Line[] {
     const short = few && !/[.!?…][”"’')]*$/.test(line);
     const loud = few && /[?!][”"’')]*$/.test(line);
     const headline = caption || short || (loud && isShortSentence(line));
-    const credit = CREDIT_INSIDE.test(line) || CREDIT_LINE.test(all[i + 1]?.trim() ?? '');
-    return { end, headline, quiet: headline || credit, noEvidence: headline || (few && line.endsWith('?')) };
+    return { end, headline, quiet: headline || CREDIT_INSIDE.test(line), noEvidence: headline || (few && line.endsWith('?')) };
   });
 }
