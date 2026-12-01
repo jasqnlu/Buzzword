@@ -9,5 +9,5 @@ Team adviser Mr. Theo Park, who teaches physics, said the team has grown every y
 The competition will be held at the Santa Clara Convention Center, 5001 Great America Parkway, Santa Clara, Calif. Burlingame High School will be one of 24 teams from across the Bay Area.
 “We’re working towards a top-eight finish,” said senior Maya Brooks, the team’s captain. “If we get there, we qualify for the state championship in Sacramento.”
 To pay for parts and the $350 entry fee, the team held a bake sale outside the library last week and raised over $1,200. The team also asks for donations on its web site.
-About 40 percent of the team are freshmen, which Brooks said is the most the club has ever had.
+About 40% of the team are freshmen, which Brooks said is the most the club has ever had.
 “The new members are really, really good at the programming side,” Brooks said. “Some of them already know more than me.”`;

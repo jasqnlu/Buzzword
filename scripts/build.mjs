@@ -66,7 +66,7 @@ ${fonts}
 );
 
 // The Hive: Buzzword's honeycomb game, opened in its own tab. Also copied to preview/ for local testing.
-const hiveCss = (await readFile(r('src/hive/hive.css'), 'utf8')) + '\n' + beeCss;
+const hiveCss = (await readFile(r('src/hive/hive.css'), 'utf8')) + '\n' + (await readFile(r('src/hive/modes.css'), 'utf8')) + '\n' + beeCss;
 const hiveJs = await bundle('src/hive/main.ts', 'es2020');
 const hiveHtml = `<!doctype html>
 <html lang="en">

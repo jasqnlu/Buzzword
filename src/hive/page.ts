@@ -1,13 +1,14 @@
 // The Hive page (hive.html): loads progress, draws the board, and runs rounds.
 
 import { RULE_INFO } from '../engine/engine';
-import type { Settings } from '../engine/types';
+import { DEFAULT_SETTINGS, type Settings } from '../engine/types';
 import { CELL_DEFS } from './art';
 import { boardView, esc, levelText, renderBoard } from './board';
 import { mergeStates } from './game';
 import { createSounds } from './sound';
 import { chromeSync, loadHive, localKV, saveHive, type KeyValue } from './store';
-import type { FlaggedMap, HiveState } from './types';
+import { changePrefs, renderControls } from './controls';
+import { DEFAULT_PREFS, type FlaggedMap, type GamePrefs, type HiveState } from './types';
 
 export interface HiveApp {
   root: HTMLElement;
@@ -21,7 +22,7 @@ export interface HiveApp {
   showBoard(changed?: string[]): void;
 }
 
-type StartRound = (app: HiveApp, focusRule?: string) => void;
+type StartRound = (app: HiveApp, focusRule?: string, prefs?: GamePrefs) => void;
 let startRound: StartRound = () => undefined;
 /** play.ts plugs the round screen in here. */
 export function setRoundStarter(fn: StartRound) { startRound = fn; }
@@ -37,7 +38,7 @@ export async function boot(root: HTMLElement): Promise<void> {
     kv,
     state: loaded?.state ?? (await import('./game')).emptyState(),
     flagged: loaded?.flagged ?? {},
-    settings: loaded?.settings ?? { percentStyle: 'word', fillerStyle: 'delete' },
+    settings: loaded?.settings ?? { ...DEFAULT_SETTINGS },
     sounds: createSounds(loaded?.state.sound ?? true),
     async save() {
       try {
@@ -71,7 +72,7 @@ export async function boot(root: HTMLElement): Promise<void> {
       app.sounds.play('drop');
       void app.save();
     } else if (act === 'play') {
-      startRound(app);
+      startRound(app, undefined, app.state.prefs ?? DEFAULT_PREFS);
     } else if (act === 'practice') {
       closeSheet();
       startRound(app, el.dataset.target);
@@ -80,6 +81,15 @@ export async function boot(root: HTMLElement): Promise<void> {
     } else if (el.dataset.rule && el.classList.contains('cell')) {
       openSheet(el.dataset.rule);
     }
+  });
+  root.addEventListener('change', (event) => {
+    const input = event.target as HTMLInputElement;
+    const setup = input.closest('.setup');
+    if (!setup) return;
+    app.state = { ...app.state, prefs: changePrefs(app.state.prefs ?? DEFAULT_PREFS, input.name, input.value) };
+    setup.outerHTML = renderControls(app.state.prefs);
+    root.querySelector<HTMLElement>(`.setup input[name="${input.name}"][value="${CSS.escape(input.value)}"]`)?.focus();
+    void app.save();
   });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeSheet(); });
 

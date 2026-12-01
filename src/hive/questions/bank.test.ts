@@ -9,7 +9,7 @@ import { seededRng } from '../rng';
 import { RULE_INFO } from '../../engine/engine';
 import { BANK, sourcesFor } from './index';
 
-const SETTINGS: Settings[] = [DEFAULT_SETTINGS, { ...DEFAULT_SETTINGS, percentStyle: 'symbol', fillerStyle: 'ellipsis' }];
+const SETTINGS: Settings[] = [DEFAULT_SETTINGS, { ...DEFAULT_SETTINGS, percentStyle: 'word', fillerStyle: 'ellipsis' }];
 const SEEDS = [1, 2, 3, 4, 5, 6, 7, 8];
 
 describe.each(BANK.map((s) => [s.id, s] as const))('%s', (_id, source) => {

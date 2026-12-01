@@ -22,14 +22,14 @@ export type Category =
   | 'Sports';
 
 export interface Settings {
-  /** The B guide says "45 percent"; AP (since 2019) says "45%". */
+  /** AP (since 2019) says "45%" and is the default; The B's older guide says "45 percent". */
   percentStyle: 'word' | 'symbol';
   /** House style deletes fillers; AP replaces them with an ellipsis. */
   fillerStyle: 'delete' | 'ellipsis';
 }
 
 export const DEFAULT_SETTINGS: Settings = {
-  percentStyle: 'word',
+  percentStyle: 'symbol',
   fillerStyle: 'delete',
 };
 

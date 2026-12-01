@@ -23,7 +23,7 @@ const handlers: Record<string, Handler> = {
 
   async saveSettings(_docId, settings: Settings): Promise<Settings> {
     const clean: Settings = {
-      percentStyle: settings.percentStyle === 'symbol' ? 'symbol' : 'word',
+      percentStyle: settings.percentStyle === 'word' ? 'word' : 'symbol',
       fillerStyle: settings.fillerStyle === 'ellipsis' ? 'ellipsis' : 'delete',
     };
     await chrome.storage.sync.set({ settings: clean });

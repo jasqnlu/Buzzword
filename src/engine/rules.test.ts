@@ -62,11 +62,14 @@ fixes('percent (house: word)', [
   ['About 45% of students voted.', 'About 45 percent of students voted.'],
   ['Turnout rose 3.5 % this year.', 'Turnout rose 3.5 percent this year.'],
   ['It grew 10 per cent.', 'It grew 10 percent.'],
-]);
+], { percentStyle: 'word' });
 fixes('percent (AP: symbol)', [
   ['About 45 percent of students voted.', 'About 45% of students voted.'],
-], { percentStyle: 'symbol' });
-clean('percent at sentence start (AP mode)', 'ap.percent', ['45 percent of students voted.'], { percentStyle: 'symbol' });
+  ['Turnout rose 3.5 % this year.', 'Turnout rose 3.5% this year.'],
+  ['It fell .6% this year.', 'It fell 0.6% this year.'],
+  ['It fell .6 percent this year.', 'It fell 0.6% this year.'],
+]);
+clean('percent (AP: symbol)', 'ap.percent', ['45 percent of students voted.', 'About 45% of students voted.', 'It fell 0.6% this year.', 'A small percentage voted.', 'Turnout was zero percent.']);
 
 fixes('money', [
   ['Tickets cost 5 dollars.', 'Tickets cost $5.'],
@@ -156,6 +159,42 @@ fixes('ellipsis', [
   ['It was long...but fun.', 'It was long ... but fun.'],
 ]);
 clean('ellipsis', 'ap.ellipsis', ['It was long ... but fun.', 'It was long. ... But fun.']);
+
+// ---------------------------------------------------------------- AP: 58th edition additions
+
+flags('small numbers', 'ap.small-numbers', ['They perform for 3 adjudicators.', 'The club added 5 new members.', 'It took the crew 6 weeks.']);
+clean('small numbers', 'ap.small-numbers', [
+  'The club added 12 members.', 'She ran 5 miles.', 'He is 5 years old.', 'They won 3-2.', 'Tickets cost $5 each.', 'About 13 students came.',
+  'It took 2.5 weeks.', 'The No. 3 team won.', 'From 2 to 4 students came.', 'They ranked among 1,005 schools.', 'The club won 3 to 5 games a year.',
+]);
+fixes('millions', [
+  ['The bond is $4,000,000.', 'The bond is $4 million.'],
+  ['About 2,500,000 people watched.', 'About 2.5 million people watched.'],
+  ['It cost $3,000,000,000 in all.', 'It cost $3 billion in all.'],
+]);
+clean('millions', 'ap.millions', ['It cost $4,350,000.', 'It cost $400,000.', 'It cost $12,000.', 'It was 1,000,000.5 exactly.']);
+fixes('grade hyphens', [
+  ['The first-graders sang.', 'The first graders sang.'],
+  ['Her fifth-grade class came.', 'Her fifth grade class came.'],
+]);
+clean('grade hyphens', 'ap.grade-hyphen', ['The first graders sang.', 'It is an eighth-grade-level text.']);
+flags('serial comma', 'ap.serial-comma', ['The flag is red, white, and blue.', 'Bring pens, paper, or pencils.']);
+clean('serial comma', 'ap.serial-comma', [
+  'The flag is red, white and blue.', 'She moved from Reno, Nevada, and stayed.', 'Lee, however, and Brooks left.',
+  'Lee, a junior, and Brooks won.', 'It opened Oct. 5, 2026, and closed.', 'He ran, and she walked.',
+]);
+flags('seasons', 'ap.seasons', ['It opens in the Fall.', 'It opens in Spring 2027.']);
+clean('seasons', 'ap.seasons', ['It opens in the fall.', 'She watched the Winter Olympics.', 'Tickets for the Winter Formal sold out.', 'Fall is here.']);
+fixes('closed-up words and spellings', [
+  ['Child care costs rose.', 'Childcare costs rose.'],
+  ['The day-care center closed.', 'The daycare center closed.'],
+  ['She said it was alright.', 'She said it was all right.'],
+  ['They visited the farmer’s market.', 'They visited the farmers market.'],
+  ['He found it on the Internet.', 'He found it on the internet.'],
+  ['Put away your cell phones.', 'Put away your cellphones.'],
+  ['They sold t-shirts and barbeque.', 'They sold T-shirts and barbecue.'],
+]);
+clean('spelling', 'ap.spelling', ['They sold T-shirts.', 'She studies the Internet Archive.', 'All right, we will go.', 'Internet access is free.']);
 
 // ---------------------------------------------------------------- House: people
 

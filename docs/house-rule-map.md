@@ -11,7 +11,7 @@ Tiers: **Safe** = pattern rule, automatic suggestion OK · **Sidebar** = flag on
 
 | Topic | The B guide | Current AP (checked Nov. 23) | Recommendation |
 |---|---|---|---|
-| **Percent** | Word: `16 percent`, never `%`. The guide says this *is* AP style. | `%` sign since **2019**. | The guide is out of date, not a deliberate choice. **EIC must pick.** This flips MVP rule 4's direction. |
+| **Percent** | Word: `16 percent`, never `%`. The guide says this *is* AP style. | `%` sign since **2019**. | **Decided Nov. 30: the % sign is the default.** The word form is still a setting. |
 | **over / more than** | `more than` with numbers | `over` is fine (since 2014) | Keep the house rule: it's an explicit choice, and an easy safe rule. |
 | **Midnight** | 12 a.m. → `midnight` | Avoid `midnight` when the day is unclear | House wins, so `12 a.m. → midnight` becomes **safe** again. |
 | **Year in dates** | Omit if within 12 months of publication | Omit if in the current year | House wins. Context rule (needs the publish date). |

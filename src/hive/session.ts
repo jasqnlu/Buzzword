@@ -4,6 +4,7 @@ import type { Settings } from '../engine/types';
 import { answerHoney, applyAnswer, updateStreak } from './game';
 import { gradeSlot, type SlotResult } from './grade';
 import type { RoundQuestion } from './round';
+import { extractValues } from './rewrite';
 import type { HiveState, Level } from './types';
 
 export interface AnswerOutcome {
@@ -16,11 +17,14 @@ export interface AnswerOutcome {
   inRoundStreak: number;
 }
 
-export interface AnswerContext { day: string; now: number; inRoundStreak: number; settings: Settings }
+export interface AnswerContext { day: string; now: number; inRoundStreak: number; settings: Settings; /** Deadline: mistakes against the clock don't drain cells. */ noDrain?: boolean }
 
 export function answerQuestion(state: HiveState, rq: RoundQuestion, values: string[], ctx: AnswerContext): { state: HiveState; outcome: AnswerOutcome } {
   const { question } = rq;
-  const slots = question.slots.map((_, i) => gradeSlot(question, i, values[i] ?? '', ctx.settings));
+  const given = rq.mode === 'rewrite' ? extractValues(question, values[0] ?? '') : values;
+  const slots = question.slots.map((s, i): SlotResult =>
+    given ? gradeSlot(question, i, given[i] ?? '', ctx.settings)
+      : { correct: false, expected: s.answers[0], hint: 'Change only the part that breaks style, and keep the other words as they are.' });
   const correct = slots.every((s) => s.correct);
   const inRoundStreak = correct ? ctx.inRoundStreak + 1 : 0;
 
@@ -31,6 +35,7 @@ export function answerQuestion(state: HiveState, rq: RoundQuestion, values: stri
   const rules = { ...state.rules };
   const levelChanges: AnswerOutcome['levelChanges'] = [];
   for (const [ruleId, right] of byRule) {
+    if (!right && ctx.noDrain) continue;
     const before = rules[ruleId];
     const after = applyAnswer(before, right, ctx.day, ctx.now);
     rules[ruleId] = after;
@@ -38,7 +43,7 @@ export function answerQuestion(state: HiveState, rq: RoundQuestion, values: stri
     if (after.level !== from) levelChanges.push({ ruleId, from, to: after.level });
   }
 
-  const kind = rq.mode === 'type' || rq.mode === 'blanks' ? 'typed' : 'pick';
+  const kind = rq.mode === 'rewrite' ? 'rewrite' : rq.mode === 'type' || rq.mode === 'blanks' ? 'typed' : 'pick';
   const honey = slots.filter((s) => s.correct).length * answerHoney(kind, inRoundStreak);
   return {
     state: { ...state, rules, honey: state.honey + honey },

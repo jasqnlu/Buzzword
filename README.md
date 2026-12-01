@@ -13,7 +13,7 @@
   <img alt="Chrome extension, Manifest V3" src="https://img.shields.io/badge/Chrome-Manifest%20V3-e0262d?logo=googlechrome&logoColor=white">
   <img alt="Version 0.2.0" src="https://img.shields.io/badge/version-0.2.0-f5a524">
   <img alt="Rules only, no AI" src="https://img.shields.io/badge/rules%20only-no%20AI-2b1d00">
-  <img alt="48 style rules" src="https://img.shields.io/badge/style%20rules-48-fbb424">
+  <img alt="55 style rules" src="https://img.shields.io/badge/style%20rules-55-fbb424">
 </p>
 
 <p align="center">
@@ -28,7 +28,7 @@ Click the bee in any Google Doc, then click **Check whole story**.
 
 - **✏️ Fixes show up as real suggestions.** Safe fixes are added as ordinary Google Docs suggestions, so you accept or reject each one the way you already do. Buzzword never edits your text on its own.
 - **🙋 The tricky ones are left to you.** Anything that needs a person, like *Mr. Park* or *Room 112*, gets a card explaining the rule, with **Find in doc**, **Ignore** and **Why?**.
-- **📰 It knows the whole style guide.** 48 rules from the AP Stylebook (58th edition) and *The B*'s own guide: dates, times, numbers, places, people, quotes, punctuation, sports and word choice.
+- **📰 It knows the whole style guide.** 55 rules from the AP Stylebook (58th edition) and *The B*'s own guide: dates, times, numbers, places, people, quotes, punctuation, sports and word choice.
 - **🧠 It reads the context.** For example, it drops the state after California cities (*Santa Clara, ~~Calif.,~~*) but spells it out elsewhere (*Reno, Nevada*). It also leaves word choice alone inside quotes, so speakers keep their own words.
 - **🔒 It stays private.** Buzzword uses rules, not AI. Your text is checked in your browser and goes only to Google's own Docs API. Buzzword has no server. See the [privacy policy](PRIVACY.md).
 
@@ -42,11 +42,10 @@ The Hive is a quiz game for learning *The B*'s style by heart. Open it from **Vi
 
 - **One cell per rule.** Each cell fills with honey a third at a time, at most once a day, so a full cell means you've gotten the rule right on three different days.
 - **Your mistakes come first.** Rules Buzzword flagged in your own drafts glow red until you answer them correctly.
-- **Four kinds of questions:**
-  - pick the right hex
-  - drag the honey into the blanks
-  - type the fix
-  - fill in two or three blanks in one sentence
+- **Set up your own game.** Next to Start, choose the game, the question types, the length and an optional 60-second deadline:
+  - **Mixed:** pick a hex, drag and drop, type it, fill the blanks, or fix a sentence with nothing marked
+  - **Random swarm:** random sentences with three or four fixes each
+  - **Copy desk:** edit a whole story where some lines are already right
 - **Streaks, honey and sound.** Three right answers in a row earn double honey. A day streak keeps you coming back, and buzzes, chimes and a jar clink play along (🔇 turns them off).
 - **Never in your way.** Practice is always optional. The Hive never blocks a check or a suggestion.
 - **Private by design.** Progress stays in Chrome's storage: rule names, levels and scores only, never your text. There are no leaderboards.

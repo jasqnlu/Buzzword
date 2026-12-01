@@ -17,7 +17,7 @@ export const CELL_DEFS = `<svg width="0" height="0" style="position:absolute" ar
       <ellipse cx="58" cy="100" rx="3" ry="2" fill="#fff" fill-opacity=".6"/>
     </g>
     <g id="hv-empty">
-      <polygon points="${HEX}" fill="#fff3c4" stroke="#f3d77e" stroke-width="5" stroke-linejoin="round"/>
+      <polygon points="${HEX}" fill="#fff3c4" stroke="#c08a1e" stroke-width="5" stroke-linejoin="round"/>
       <polygon points="50,14 87,35 87,80 50,101 13,80 13,35" fill="none" stroke="#f6e3a3" stroke-width="2"/>
     </g>
     <g id="hv-fill1">
@@ -58,9 +58,9 @@ export function jarSvg(mastered: number, total: number): string {
     <path d="M0 ${top} Q27 ${top - 8} 55 ${top} T110 ${top} V${top + 8} H0 Z" fill="#fbb424"/>
   </g>
   <path d="M30 22 C30 34 26 40 30 44 C34 40 32 34 34 22 Z" fill="#f59e0b"/>
-  <circle cx="55" cy="72" r="21" fill="#fff" stroke="#2b1d00" stroke-width="2"/>
-  <text x="55" y="71" font-size="13" font-weight="800" text-anchor="middle" fill="#2b1d00">${mastered}/${total}</text>
-  <text x="55" y="84" font-size="7.5" font-weight="700" text-anchor="middle" fill="#6b4e00">BY HEART</text>
+  <circle cx="55" cy="74" r="26" fill="#fff" stroke="#2b1d00" stroke-width="2"/>
+  <text x="55" y="74" font-size="13" font-weight="800" text-anchor="middle" fill="#2b1d00">${mastered}/${total}</text>
+  <text x="55" y="86" font-size="7.5" font-weight="700" text-anchor="middle" fill="#6b4e00">BY HEART</text>
   <path d="M22 40 V140" stroke="#fff" stroke-opacity=".7" stroke-width="5" stroke-linecap="round"/>
 </svg>`;
 }

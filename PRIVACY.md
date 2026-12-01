@@ -1,6 +1,6 @@
 # Buzzword privacy policy
 
-*Effective Nov. 28, 2026*
+*Effective Nov. 30, 2026*
 
 Buzzword is a Chrome extension that checks Google Docs drafts against AP style and The Burlingame B's house style. It was made for the staff of The Burlingame B.
 
@@ -22,7 +22,7 @@ Buzzword saves these in your browser's extension storage:
 - Your Buzzword settings.
 - For each document you check: the document's ID, the IDs of suggestions Buzzword made, and short **hashes** of the flags you rejected or ignored, so they aren't suggested again. A hash cannot be turned back into your text.
 - Counts of how many suggestions were accepted or rejected for each rule.
-- Your **Hive** progress: how full each rule's cell is, your streak, your honey score, whether sound is on, and which rules came up in your checks (rule names and counts only, never your text). It's kept in Chrome's extension storage. If Chrome sync is on, Chrome copies it to your own Google account so it follows you to your other computers. No one else can see it: there are no leaderboards and nothing is sent to a server.
+- Your **Hive** progress: how full each rule's cell is, your streak, your honey score, your best Deadline score, how you set up your last game, whether sound is on, and which rules came up in your checks (rule names and counts only, never your text). It's kept in Chrome's extension storage. If Chrome sync is on, Chrome copies it to your own Google account so it follows you to your other computers. No one else can see it: there are no leaderboards and nothing is sent to a server.
 
 Buzzword never saves the text of your documents. To delete everything Buzzword has saved, remove the extension from Chrome.
 

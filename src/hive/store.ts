@@ -41,7 +41,7 @@ export function localKV(prefix = 'buzzword.'): KeyValue {
 function sanitizeSettings(raw: unknown): Settings {
   const s = (typeof raw === 'object' && raw !== null ? raw : {}) as Partial<Settings>;
   return {
-    percentStyle: s.percentStyle === 'symbol' ? 'symbol' : DEFAULT_SETTINGS.percentStyle,
+    percentStyle: s.percentStyle === 'word' || s.percentStyle === 'symbol' ? s.percentStyle : DEFAULT_SETTINGS.percentStyle,
     fillerStyle: s.fillerStyle === 'ellipsis' ? 'ellipsis' : DEFAULT_SETTINGS.fillerStyle,
   };
 }

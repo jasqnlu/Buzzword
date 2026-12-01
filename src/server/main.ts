@@ -36,7 +36,7 @@ export function hasSelection(): boolean {
 
 export function saveSettings(settings: Settings): Settings {
   const clean: Settings = {
-    percentStyle: settings.percentStyle === 'symbol' ? 'symbol' : 'word',
+    percentStyle: settings.percentStyle === 'word' ? 'word' : 'symbol',
     fillerStyle: settings.fillerStyle === 'ellipsis' ? 'ellipsis' : 'delete',
   };
   PropertiesService.getUserProperties().setProperty(SETTINGS_KEY, JSON.stringify(clean));

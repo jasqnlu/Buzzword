@@ -94,3 +94,20 @@ AP's quotations entry says:
 - **Grades** (`grade, grader`): no hyphen in most cases: `fourth grade student`, `first grader` (2019 change).
 - **Millions** (`millions, billions, trillions`): `1.5 million`, not `1 1/2 million`. Keep the word in both halves of a range (`$2 million to $4 million`).
 - **Years** (`years`): leave out the year for dates in the current year. Include it, with commas, for other years.
+
+---
+
+## Added Nov. 30, 2026 (`src/engine/rules/ap-more.ts`)
+
+| Rule | Where it comes from | Type |
+|---|---|---|
+| `ap.small-numbers` | Notes above, checked against the 58th edition | Card |
+| `ap.serial-comma` | Notes above, checked against the 58th edition | Card |
+| `ap.millions` | Notes above, checked against the 58th edition | Suggestion |
+| `ap.grade-hyphen` | Notes above, checked against the 58th edition | Suggestion |
+| `ap.percent`: `%` is the default, with no space and a leading zero | Notes above, checked against the 58th edition | Suggestion |
+| `ap.childcare` | Poynter and PR Newswire reports on the 58th edition | Suggestion. **Verify** |
+| `ap.seasons` | PR Newswire report, longstanding rule | Card. **Verify** |
+| `ap.spelling` | `barbecue`, `farmers market`: PR Newswire. `all right`: ACES. The rest (`internet`, `cellphone`, `webpage`, `T-shirt`) were written from general knowledge of AP style | Suggestion. **Verify every entry** |
+
+**Not added, because only one report mentions them. Check these in the Stylebook:** `ceasefire` (one word as a noun), `fanbase`, `primetime`, `lipsync`, `jumpscare`, the spelling of `dox`, periods in bulleted lists, video game titles, and temperatures (figures except zero).

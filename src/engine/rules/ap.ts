@@ -72,7 +72,7 @@ export const apPercent: Rule = {
   id: 'ap.percent', pack: 'ap', category: 'Numbers', title: 'Percent',
   safe: true, inQuotes: 'apply',
   reason: 'Write percentages one consistent way.',
-  why: 'The B’s guide uses the word: 45 percent. (AP switched to the % sign in 2019. Your editor can change this in settings.) At the start of a sentence, spell out both: Forty-five percent.',
+  why: 'Put % right after the number, with no space: 45%. Below 1, start with a zero: 0.6%. At the start of a sentence, spell out both: Forty-five percent. (Your editor can switch to “45 percent” in settings.)',
   find(ctx, settings) {
     if (settings.percentStyle === 'word') {
       return [
@@ -81,9 +81,9 @@ export const apPercent: Rule = {
         ...regexHits(ctx, /\b([Pp])er cent\b/g, (m) => changed(m.index, m[0], `${m[1]}ercent`)),
       ];
     }
-    return regexHits(ctx, /(\d[\d,]*(?:\.\d+)?)[ \u00a0]?(?:percent|per cent)\b/g, (m) => {
+    return regexHits(ctx, /(?<![\d.,])((?:\d[\d,]*)?(?:\.\d+)|\d[\d,]*)[ \u00a0]?(?:%|(?:percent|per cent)\b)/g, (m) => {
       if (ctx.isSentenceStart(m.index)) return null; // spell out instead; the numeral-start rule flags it
-      return changed(m.index, m[0], `${m[1]}%`);
+      return changed(m.index, m[0], `${m[1].startsWith('.') ? '0' : ''}${m[1]}%`);
     });
   },
 };

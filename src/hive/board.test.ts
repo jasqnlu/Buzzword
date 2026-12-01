@@ -31,3 +31,9 @@ it('escapes rule titles', () => {
   expect(html).not.toContain('<b>');
   expect(html).toContain('🔇');
 });
+it('puts the game setup, with a start button, above the first cell', () => {
+  const html = renderBoard(boardView(emptyState(), {}));
+  const start = html.search(/<button[^>]*data-act="play"/);
+  expect(start).toBeGreaterThan(-1);
+  expect(start).toBeLessThan(html.indexOf('class="cell '));
+});
