@@ -1,0 +1,187 @@
+import { describe, expect, it } from 'vitest';
+import { check, QUIZ_INFO, RULE_INFO } from '../engine';
+import { buildStoryMap, EMPTY_STORY } from '../story';
+import type { CheckOptions } from '../engine';
+import { NAME_RULES } from './names';
+
+const IDS = ['house.full-name-first', 'house.last-name-after', 'house.family-first-name', 'house.asb-first'];
+const found = (text: string, options: CheckOptions = {}) => check(text, options).filter((i) => IDS.includes(i.ruleId));
+/** Each alert as "rule: text". */
+const flags = (text: string, options: CheckOptions = {}) => found(text, options).map((i) => `${i.ruleId.slice(6)}: ${i.original}`);
+const GAP = '￼';
+
+describe('rule details', () => {
+  it('are alerts in the panel, outside quotes and the Hive', () => {
+    expect(NAME_RULES.map((r) => r.id)).toEqual(IDS);
+    for (const id of IDS) {
+      expect(RULE_INFO[id]).toMatchObject({ pack: 'house', safe: false, quiz: false, inQuotes: 'skip', category: id === 'house.asb-first' ? 'Words' : 'People' });
+      expect(QUIZ_INFO[id]).toBeUndefined();
+    }
+  });
+  it.each([
+    'They like Ortega. “Yes,” coach Sam Ortega said. Then Sam Ortega left.',
+    'Senior Maya Brooks, 17, met junior Ana Brooks, 16. “Great,” Brooks said.',
+    'ASB met.',
+  ])('never suggests by itself: %s', (text) => {
+    expect(found(text).length).toBeGreaterThan(0);
+    expect(found(text).every((i) => i.safe === false)).toBe(true);
+  });
+  it.each([
+    'Senior Maya Brooks ran. “Great,” Brooks said. Brooks won.',
+    'Zed said no. “Yes,” Zed said. Then Zed left.', // one name only
+    'Jordan Banks ran. Jordan Banks won.', // not clearly a person
+    'She uses student Google Classroom logins. Teachers use Classroom daily. Google Classroom is down.',
+    'The sophomore World History curriculum changed. She finds History hard. World History ends soon.',
+    'They beat Menlo Atherton, 65, on Friday. They fear Atherton. Menlo Atherton won.',
+  ])('says nothing about %s', (text) => expect(flags(text)).toEqual([]));
+  it('is off when the story is unknown', () => {
+    const text = 'ASB met. They like Ortega. “Yes,” coach Sam Ortega said. Then Sam Ortega left.';
+    expect(flags(text)).toHaveLength(3);
+    expect(flags(text, { names: false })).toEqual([]);
+    expect(flags(text, { story: EMPTY_STORY })).toEqual([]);
+  });
+  it('reports only what is inside the checked text, at its own positions', () => {
+    const whole = 'ASB met. Senior Maya Brooks, 17, said no. “Yes,” Brooks said. Maya Brooks left. ASB voted. Maya Brooks won.';
+    const story = buildStoryMap(whole);
+    const part = 'Maya Brooks left. ASB voted.';
+    const issues = found(part, { story, storyOffset: whole.indexOf(part) });
+    expect(issues.map((i) => [i.ruleId, i.start, i.end, i.original])).toEqual([['house.last-name-after', 0, 11, 'Maya Brooks']]);
+    expect(found('aya Brooks left.', { story, storyOffset: whole.indexOf('aya Brooks left') })).toEqual([]);
+    expect(found('Maya Broo', { story, storyOffset: whole.indexOf('Maya Brooks left') })).toEqual([]);
+  });
+});
+
+describe('house.full-name-first', () => {
+  const flag = ['full-name-first: Ortega'];
+  it.each([
+    'Ortega said hi. “Yes,” coach Sam Ortega said. They like Ortega.',
+    'They like Ortega. “Yes,” coach Sam Ortega said. They like Ortega.', // once
+    'They like Ortega’s team. “Yes,” coach Sam Ortega said.',
+    'We saw Coach Ortega. “Yes,” coach Sam Ortega said.',
+    'Sam Ortega wins again\nThey like Ortega. “Yes,” coach Sam Ortega said.', // headlines don't count
+    'By Sam Ortega and Dana Lee.\nThey like Ortega. “Yes,” coach Sam Ortega said.',
+    '“I know Sam Ortega,” he said. They like Ortega. “Yes,” coach Sam Ortega said.', // nor do quotes
+    `They like Ortega. “Yes,” coach Sam Ortega said ${GAP}.`,
+  ])('flags %s', (text) => {
+    expect(flags(text)).toEqual(flag);
+    expect(found(text)[0]).toMatchObject({ replacement: null, hint: 'Use the full name the first time: Sam Ortega' });
+  });
+  it('flags a last name with small words', () => {
+    expect(found('They like de la Cruz. “Yes,” senior Ana de la Cruz said.')[0]).toMatchObject({ original: 'de la Cruz', hint: 'Use the full name the first time: Ana de la Cruz' });
+  });
+  it.each([
+    'Coach Sam Ortega said hi. They like Ortega.',
+    'Ortega said hi. “Yes,” coach Sam Ortega said.', // only ever at a sentence start: maybe a word
+    `It began ${GAP} today. They like Ortega. “Yes,” coach Sam Ortega said.`, // the full name may be hidden
+    `Coach ${GAP} said hi. They like Ortega. “Yes,” coach Sam Ortega said.`,
+    'Fans love Ortega\nCoach Sam Ortega said hi. They like Ortega.',
+    '“We like Ortega,” he said. “Yes,” coach Sam Ortega said. They like Ortega.',
+    '“We like Ortega. It is fun.\n“Yes,” coach Sam Ortega said.', // a quote that goes on
+    'They like Ortega. Ortega said no.',
+    'They like Ortega. Then they saw Dana Ortega. “Yes,” coach Sam Ortega said.', // shared
+    'They like Ortega. Then Ms. Ortega left. “Yes,” coach Sam Ortega said.',
+    'Young students cheered. “Yes,” senior Ana Young said. They like Young.', // a word, not a name
+    'They ran in Ortega. “Yes,” coach Sam Ortega said.', // a place
+    'Sam “Sammy” Ortega ran. They like Ortega. “Yes,” coach Sam Ortega said.', // already named some other way
+  ])('does not flag %s', (text) => expect(flags(text)).toEqual([]));
+});
+
+describe('house.last-name-after', () => {
+  const first = 'Coach Sam Ortega said hi. They like Ortega.';
+  const fix = (text: string) => found(text).map((i) => [i.ruleId.slice(6), i.original, i.replacement ?? i.hint]);
+  it.each([
+    [`${first} They saw Sam Ortega.`, 'Sam Ortega', 'Ortega'],
+    [`${first} Sam Ortega left.`, 'Sam Ortega', 'Ortega'],
+    [`${first} They saw Sam Ortega’s dog.`, 'Sam Ortega', 'Ortega'],
+    [`${first} Then Sam Ortega left.`, 'Sam Ortega', 'Ortega'],
+    ["Coach Kai O'Neil said hi. They like O’Neil. They saw Kai O’Neil.", 'Kai O’Neil', 'O’Neil'],
+    ['Senior Ana de la Cruz said hi. They like de la Cruz. They saw Ana de la Cruz.', 'Ana de la Cruz', 'de la Cruz'],
+    ['Senior Ana de la Cruz said hi. They like de la Cruz. Ana de la Cruz left.', 'Ana de la Cruz', 'De la Cruz'],
+  ])('offers the last name in %s', (text, original, last) => expect(fix(text)).toEqual([['last-name-after', original, last]]));
+  it('flags each one', () => {
+    expect(flags(`${first} Sam Ortega left. Sam Ortega won.`)).toEqual(Array(2).fill('last-name-after: Sam Ortega'));
+  });
+  const hint = 'Use the last name after the first time: Ortega';
+  it.each([
+    [`${first} They saw coach Sam Ortega.`, 'Sam Ortega'],
+    [`${first} Coach Sam Ortega left.`, 'Sam Ortega'],
+    [`${first} They saw Mr. Sam Ortega there.`, 'Sam Ortega'],
+    [`${first} They saw Sam J. Ortega.`, 'Sam J. Ortega'],
+    [`${first} They saw Sam Ortega Jr. there.`, 'Sam Ortega'],
+  ])('gives only a hint in %s', (text, original) => {
+    expect(found(text).map((i) => [i.original, i.replacement, i.hint])).toEqual([[original, null, hint]]);
+  });
+  it.each([
+    'Sam Ortega wins again\nCoach Sam Ortega said hi. They like Ortega.', // the headline isn't the first time
+    `${first}\nSam Ortega wins again\nThey left.`,
+    `${first}\nPhoto: Sam Ortega runs on Dec. 1.`,
+    `${first}\nCaption: Sam Ortega runs on Dec. 1.`,
+    `${first}\nBy Sam Ortega and Dana Lee.`,
+    `${first} “I saw Sam Ortega,” he said.`,
+    `${first}\n“I saw Sam Ortega. It was fun.\n“I ran,” he said.`,
+    `“I saw Sam Ortega,” he said. ${first}`,
+    'We saw coach Sam Ortega, whom fans call Sam Ortega. “Yes,” Ortega said.', // the same sentence
+    'Senior Maya Brooks, 17, met junior Ana Brooks, 16. They saw Maya Brooks.',
+    'Senior Maya Brooks, 17, said hi. They saw Ana Brooks. They saw Maya Brooks.', // the other one isn't clear
+    'Senior Maya Brooks, 17, said hi. Mr. Brooks left. They saw Maya Brooks.',
+    'Senior Maya Brooks, 17, said hi. They saw junior Brooks Lee, 16. They saw Maya Brooks.', // a first name too
+    'We saw coach Sam Ortega Jr. and left. “Yes,” Ortega said. Sam Ortega Sr. left.',
+    `${first} They saw Sam Ortega Field.`,
+  ])('does not flag %s', (text) => expect(flags(text)).toEqual([]));
+  it('doesn’t call prose a byline', () => {
+    expect(flags('By Friday, coach Sam Ortega said hi. They like Ortega.\nThey saw Sam Ortega.')).toEqual(['last-name-after: Sam Ortega']);
+  });
+});
+
+describe('house.family-first-name', () => {
+  const both = 'Coach Sam Ortega, 40, met junior Ana Ortega, 16.';
+  it.each([
+    `${both} “Great,” Ortega said.`,
+    `${both} They like Ortega.`,
+    `${both} They like Ortega’s team.`,
+    `${both}\nOrtega said hi.`,
+  ])('flags %s', (text) => {
+    expect(flags(text)).toEqual(['family-first-name: Ortega']);
+    expect(found(text)[0]).toMatchObject({ replacement: null, hint: 'Two people are named Ortega. Say which one' });
+  });
+  it.each([
+    'They like the Ortegas.', 'They like the Ortega family.', 'They like Ortega family trips.', 'They like both Ortega sisters.',
+    '“We like Ortega,” he said.', '“We like Ortega. It is fun.', 'They like Ana Ortega.', 'They like Coach Ortega.', 'They like Ana.',
+    'They ran at Ortega Field.', 'They ran in Ortega.', `They like Ortega ${GAP}.`, '\nFans love Ortega\nThey left.', 'Ortega students cheered.',
+  ])('does not flag %s', (end) => expect(flags(`${both} ${end}`).filter((f) => f.startsWith('family'))).toEqual([]));
+  it('waits for both full names', () => {
+    expect(flags('Coach Sam Ortega, 40, said hi. They like Ortega. Then junior Ana Ortega, 16, said no.')).toEqual([]);
+  });
+});
+
+describe('house.asb-first', () => {
+  it.each([
+    'ASB met Friday.',
+    'ASB met. Then ASB left.', // once
+    'They like ASB’s plan.',
+    'ASB wins again\nASB met Friday.',
+    'The Associated Student Body (ASB) wins\nASB met Friday.',
+    '“The Associated Student Body (ASB) met,” he said. ASB met Friday.',
+    'ASB met. The Associated Student Body (ASB) left.',
+    'The ASB president said hi.',
+    'ASB Senior Maya Brooks ran.',
+    `ASB met ${GAP} today.`,
+    'They saw ASB President Maya Brooks. ASB met.',
+  ])('flags %s', (text) => {
+    expect(flags(text)).toEqual(['asb-first: ASB']);
+    expect(found(text)[0]).toMatchObject({ replacement: null, hint: 'Write Associated Student Body (ASB) the first time' });
+    if (!text.includes('wins')) return;
+    expect(found(text)[0].start).toBe(text.lastIndexOf('ASB met'));
+  });
+  it.each([
+    'The Associated Student Body (ASB) met. Then ASB left.',
+    'The Associated Student Body, or ASB, met. Then ASB left.',
+    '“ASB met,” he said.',
+    'ASB wins again\nThey left.',
+    'Photo: ASB met on Dec. 1.',
+    `It began ${GAP} today. ASB met.`,
+    ...['President', 'Vice President', 'Secretary', 'Treasurer', 'Historian', 'Director', 'Commissioner', 'Adviser', 'Senior President', 'Junior Class Treasurer']
+      .map((t) => `They met ASB ${t} Maya Brooks.`),
+    'They met ASBs and @ASB there.',
+  ])('does not flag %s', (text) => expect(flags(text)).toEqual([]));
+});

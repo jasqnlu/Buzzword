@@ -3,18 +3,24 @@
 
 import { inTitle } from './certainty';
 import {
-  ARTICLE, CALENDAR, GROUP_LAST, MONTH_NAME, NAME_AFTER_SUFFIX, NOT_FIRST_NAME, NOT_LAST_NAME, PARTICLES,
-  PREPOSITION, STARTERS, SUFFIX, SURNAMES, THING_AFTER, TITLE_PART, isRole, roleName,
+  AGE_OR_YEAR, ARTICLE, BEFORE_SCORE, BYLINE, CALENDAR, GROUP_LAST, MONTH_NAME, NAME_AFTER_SUFFIX, NEXT_SCORE, NOT_FIRST_NAME, NOT_LAST_NAME, PARTICLES,
+  PREPOSITION, SAID, STARTERS, SUFFIX, SURNAMES, THING_AFTER, TITLE_PART, isRole, roleName,
 } from './story-words';
 import { textHelpers } from './text';
 
 export interface Mention { start: number; end: number; kind: 'full' | 'last'; quoted: boolean; headline: boolean }
-export interface Person { full: string; first: string; last: string; mentions: Mention[] }
+export interface Person {
+  full: string; first: string; last: string; mentions: Mention[];
+  /** Someone else has this last name, or might. */
+  shared: boolean;
+}
 export interface StoryMap {
   text: string;
   people: Person[];
   /** Groups, events and titles of works. */
   named: Array<{ start: number; end: number }>;
+  /** Last names two or more people have, and where each stands alone. */
+  families: Array<{ last: string; people: Person[]; mentions: Mention[] }>;
   /** The person mentioned at this offset. Null for a last name two people share. */
   personAt(offset: number): Person | null;
   /** Is this whole range inside a named group? */
@@ -119,16 +125,20 @@ export function buildStoryMap(text: string): StoryMap {
       const { start } = tokens[from], { end } = tokens[to];
       if (touchesGap(start, end) || touchesGap(start, tokens[to].next)) return [];
       if (/[^,.!?][”"][ \u00a0]$/.test(text.slice(Math.max(0, start - 3), start))) return []; // “Up” Brooks
-      return [{ start, end, before: before?.word, title: title && roleName(title), sentence: ctx.isSentenceStart(start), headline: lineAt(start).headline }];
+      const quoteBefore = /[”"][ \u00a0](said[ \u00a0])?$/.exec(text.slice(Math.max(0, start - 8), start));
+      const said = !PREPOSITION.test(before?.word ?? '') && (!!quoteBefore?.[1] || SAID.test(text.slice(end, end + 20)));
+      const sentence = ctx.isSentenceStart(start) && !(said && quoteBefore); // “Yes!” Brooks said
+      return [{ start, end, before: before?.word, title: title && roleName(title), sentence, said, headline: lineAt(start).headline }];
     });
     alone.set(last, found);
     return found;
   };
 
+  const titlesOf = (all: Candidate[]) => new Set(all.map((c) => roleBefore(c.core)).map((t) => t && roleName(t)));
   /** The bare last names that can be this person's. Another title means another person, from there on. */
   const uses = (key: string): Alone[] => {
     const all = byKey.get(key)!;
-    const titles = new Set(all.map((c) => roleBefore(c.core)).map((t) => t && roleName(t)));
+    const titles = titlesOf(all);
     const found = aloneAt(keyOf(lastFrom(all[0]), all[0].to));
     const other = found.find((a) => a.title && !titles.has(a.title))?.start ?? Infinity;
     return found.filter((a) => (a.title ? titles.has(a.title) : a.start < other) && a.before !== tokens[all[0].core].word);
@@ -178,29 +188,39 @@ export function buildStoryMap(text: string): StoryMap {
     const { next, possessive } = tokens[c.to];
     const after = text.slice(next, next + 60);
     const kinds: string[] = [];
-    if (roleBefore(c.core) && !THING_AFTER.test(after)) kinds.push('role');
+    if (roleBefore(c.core) && (possessive || !THING_AFTER.test(after))) kinds.push('role');
     if (!ARTICLE.test(before) && !PREPOSITION.test(before)) {
-      const aside = /^, (?:an? (?:freshman|sophomore|junior|senior)\b|(?:\d{1,3}|freshman|sophomore|junior|senior)(?=[,.;)]|\s*$))/.exec(after)?.[0] ?? '';
-      const said = /^,? (?:also |has |had )?(?:said|says)\b/.test(after.slice(aside.length)) && !possessive;
-      if (aside) kinds.push('aside');
+      const aside = AGE_OR_YEAR.exec(after)?.[0] ?? '';
+      const rest = after.slice(aside.length);
+      const score = /\d/.test(aside) && (BEFORE_SCORE.test(sentenceBefore(c.start)) || NEXT_SCORE.test(rest));
+      const said = SAID.test(rest) && !possessive;
+      if (aside && !possessive && !score) kinds.push('aside');
       if (said || /[”"][ \u00a0]said[ \u00a0]$/.test(text.slice(Math.max(0, c.start - 10), c.start))) kinds.push('said');
     }
     return kinds;
   };
+  function sentenceBefore(at: number): string {
+    return text.slice(Math.max(0, at - 200), at).split(/(?<!\bvs?)[.!?][”"’)]*\s|\n/).pop()!;
+  }
   // Both kinds of evidence, or neither: say nothing.
   const named: StoryMap['named'] = [];
   const people: Person[] = [];
   const known: Array<{ person: Person; key: string; last: string }> = [];
   for (const [key, all] of byKey) {
     const kinds = new Set(all.flatMap(evidence));
-    const later = all.some(canBe) && uses(key).some((a) => a.start > all[0].end && !a.sentence && !a.headline);
-    if (later) kinds.add('later');
+    const bare = all.some(canBe) ? uses(key).filter((a) => !a.sentence && !a.headline) : [];
+    // One “Brooks said” isn't two kinds.
+    const saidAlone = !kinds.has('said') && bare.some((a) => a.said);
+    if (bare.some((a) => a.start > all[0].end && !(saidAlone && a.said))) kinds.add('later');
+    if (saidAlone) kinds.add('said');
+    // A class, a school and an app can have a job word or be shortened, but they don't talk or have an age.
+    const human = kinds.has('said') || kinds.has('aside');
     const isPerson = kinds.size > 0;
     const isGroup = all.some((c) => c.group);
     for (const c of all) if (c.strong || (isGroup && !isPerson)) named.push({ start: c.start, end: c.end });
     const c = all[0];
     if (c.core < 0) continue;
-    if (isGroup || kinds.size < 2) {
+    if (isGroup || kinds.size < 2 || !human) {
       if (!isGroup || isPerson) unclear.push(key);
       continue;
     }
@@ -210,7 +230,7 @@ export function buildStoryMap(text: string): StoryMap {
       continue;
     }
     const at = tokens[c.core].start;
-    const person: Person = { full: text.slice(at, c.end), first: tokens[c.core].word, last: text.slice(tokens[lastFrom(c)].start, c.end), mentions: [] };
+    const person: Person = { full: text.slice(at, c.end), first: tokens[c.core].word, last: text.slice(tokens[lastFrom(c)].start, c.end), mentions: [], shared: false };
     person.mentions = all.map((x) => mention(tokens[x.core].start, x.end, 'full'));
     people.push(person);
     known.push({ person, key, last: keyOf(lastFrom(c), c.to) });
@@ -228,29 +248,38 @@ export function buildStoryMap(text: string): StoryMap {
     return { start, end, kind, quoted: ctx.inQuote(start), headline: lineAt(start).headline };
   }
 
+  const families: StoryMap['families'] = [];
   for (const { person, key, last } of known) {
     // Shared, or might be: leave the bare last name to nobody.
-    if (known.some((k) => k.key !== key && k.last === last)) continue;
-    if (unclear.some((u) => u.endsWith(` ${last}`) && u !== key && !u.endsWith(` ${key}`))) continue;
-    if (siblings(byKey.get(key)!)) continue;
+    const family = known.filter((k) => k.last === last);
+    if (family[0].key === key && family.length > 1) {
+      const found = family.map((k) => uses(k.key).map((a) => a.start));
+      const all = aloneAt(last).filter((a) => found.every((f) => f.includes(a.start)));
+      families.push({ last: person.last, people: family.map((k) => k.person), mentions: all.map((a) => mention(a.start, a.end, 'last')) });
+    }
+    const titles = titlesOf(byKey.get(key)!);
+    const titled = aloneAt(last).some((a) => a.title && !titles.has(a.title));
+    const alone = family.length === 1 && !unclear.some((u) => u.endsWith(` ${last}`) && u !== key && !u.endsWith(` ${key}`)) && !siblings(byKey.get(key)!);
+    person.shared = !alone || titled || known.some((k) => k.person.first === person.last);
+    if (!alone) continue;
     const found = uses(key);
     const mid = found.some((a) => !a.sentence && !a.headline);
     for (const a of found) if (!a.sentence || mid) person.mentions.push(mention(a.start, a.end, 'last'));
     person.mentions.sort((a, b) => a.start - b.start);
   }
   named.sort((a, b) => a.start - b.start);
-  return makeMap(text, people, named);
+  return makeMap(text, people, named, families);
 }
 
-function makeMap(text: string, people: Person[], named: StoryMap['named']): StoryMap {
+function makeMap(text: string, people: Person[], named: StoryMap['named'], families: StoryMap['families']): StoryMap {
   return {
-    text, people, named,
+    text, people, named, families,
     personAt: (offset) => people.find((p) => p.mentions.some((m) => m.start <= offset && offset < m.end)) ?? null,
     namedAt: (start, end) => named.some((s) => s.start <= start && end <= s.end),
   };
 }
 
-export const EMPTY_STORY: StoryMap = makeMap('', [], []);
+export const EMPTY_STORY: StoryMap = makeMap('', [], [], []);
 
 function add<T>(map: Map<string, T[]>, key: string, value: T): void {
   const all = map.get(key);
@@ -277,18 +306,18 @@ function tokenize(text: string): Token[] {
   });
 }
 
-interface Alone { start: number; end: number; before?: string; title: string | null; sentence: boolean; headline: boolean }
+interface Alone { start: number; end: number; before?: string; title: string | null; sentence: boolean; said: boolean; headline: boolean }
 
-interface Line { end: number; headline: boolean; noEvidence: boolean }
+export interface Line { end: number; headline: boolean; noEvidence: boolean }
 
-/** A headline is short with no end punctuation, or a photo caption. */
-function findLines(text: string): Line[] {
+/** A headline is short with no end punctuation, or a photo caption or byline. */
+export function findLines(text: string): Line[] {
   let at = 0;
   return text.split('\n').map((raw) => {
     const end = at + raw.length;
     at = end + 1;
     const line = raw.trim();
-    const caption = /^(?:Photo|Caption)\b/.test(line);
+    const caption = /^(?:Photo|Caption)\b/.test(line) || BYLINE.test(line);
     const short = !/[.!?…][”"’')]*$/.test(line) && line.split(/\s+/).length < 15;
     const question = line.endsWith('?') && line.split(/\s+/).length < 15;
     return { end, headline: caption || short, noEvidence: caption || short || question };

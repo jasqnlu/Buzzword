@@ -11,6 +11,7 @@ it('jazz draft: finds the real issues and nothing else', () => {
     'ap.times | 6pm. -> 6 p.m.',
     'house.group-it | their -> its',
     'house.more-than | over  -> more than ',
+    'house.full-name-first | Brooks -> (flag)',
     'ap.ellipsis | … ->  ... ',
     'ap.job-titles | Host -> host',
     'house.school-name | Burlingame High School -> Burlingame',
