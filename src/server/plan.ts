@@ -2,7 +2,7 @@
 // sidebar flags, and what happened to earlier suggestions. No Apps Script calls.
 
 import { check } from '../engine/engine';
-import { buildStoryMap, EMPTY_STORY } from '../engine/story';
+import { buildStoryMap } from '../engine/story';
 import type { Settings } from '../engine/types';
 import { toCard, type CardIssue, type CheckMode, type CheckResult } from '../shared/types';
 import { countWords, flattenDocument, type DocsDocument, type FlatText } from './flatten';
@@ -93,7 +93,7 @@ export function planCheck(
 /** A selection reads names from the whole story; if it can't be placed in the story, name rules stay off. */
 function storyOptions(doc: DocsDocument, flat: FlatText, mode: CheckMode) {
   if (mode !== 'selection') return {};
-  const off = { story: EMPTY_STORY, names: false };
+  const off = { names: false }; // the map then comes from the selected text alone
   const first = flat.segments[0];
   if (!first) return off;
   const whole = flattenDocument(doc, { mode: 'story' }); // only its text and segments are used

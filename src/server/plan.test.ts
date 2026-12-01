@@ -209,20 +209,55 @@ describe('planCheck', () => {
       expect(ids(t)).toContain('ap.times');
     });
 
-    it('still matches when the selection holds a pending suggestion', () => {
-      const doc = TEMPLATE([P1, ['Fans cheered. ', { text: 'old', del: 's.1' }, ' ', P2 + '\n']]);
-      const para = doc.body!.content!.find((c) => c.paragraph?.elements?.[1]?.textRun?.suggestedDeletionIds)!;
-      const range = { startIndex: para.startIndex!, endIndex: para.endIndex! - 1 };
-      expect(ids(run(doc, range))).not.toContain('house.full-name-first');
+    it('places a selection that starts at a pending suggestion', () => {
+      const doc = TEMPLATE([P1, [{ text: 'old', del: 's.1' }, { text: 'new', ins: 's.1' }, ' fans cheered. Then Maya Brooks won.\n']]);
+      const para = doc.body!.content!.find((c) => c.paragraph?.elements?.[0]?.textRun?.suggestedDeletionIds)!;
+      const plan = run(doc, { startIndex: para.startIndex!, endIndex: para.endIndex! - 1 });
+      const card = [...plan.toSuggest, ...plan.flags].find((c) => c.ruleId === 'house.last-name-after')!;
+      expect(card).toBeTruthy();
+      expect(card.docStart).toBe(para.startIndex! + 'oldnew fans cheered. Then '.length);
     });
 
-    it('story mode is unchanged', () => {
-      const doc = TEMPLATE([P1, P2]);
+    it('gives no grade-name card for a place name in a table', () => {
+      const table = makeDoc([{ table: ['She joined the Junior League.'] }]);
+      const t = run(table, { startIndex: 1, endIndex: table.body!.content![0].endIndex! });
+      expect(ids(t)).not.toContain('house.grade-names');
+    });
+
+    const NAMES_OFF = 'Maya Brooks won again.';
+    const quiet = (plan: ReturnType<typeof run>) => {
+      expect(ids(plan)).not.toContain('house.last-name-after');
+      expect(ids(plan)).not.toContain('house.full-name-first');
+      expect(ids(plan)).toContain('ap.times');
+    };
+
+    it('turns names off for a selection from the story across a table', () => {
+      const doc = TEMPLATE([P1, NAMES_OFF, { table: ['Maya Brooks starts at 6pm.'] }]);
+      const from = sel(doc, NAMES_OFF).startIndex;
+      const table = doc.body!.content!.find((c) => c.table && c.startIndex! > from)!;
+      quiet(run(doc, { startIndex: from, endIndex: table.endIndex! }));
+    });
+
+    it('turns names off for a selection running past Otter link', () => {
+      const doc = TEMPLATE([P1, NAMES_OFF]);
+      const from = sel(doc, NAMES_OFF).startIndex;
+      const last = doc.body!.content![doc.body!.content!.length - 1];
+      quiet(run(doc, { startIndex: from, endIndex: last.endIndex! }));
+    });
+
+    it('turns names off for a selection wholly outside the story', () => {
+      const doc = makeDoc(['Write your article here, do not indent.', P1, 'Otter link', P2 + ' It starts at 6pm.']);
+      const text = P2 + ' It starts at 6pm.';
+      quiet(run(doc, sel(doc, text)));
+    });
+
+    it('story mode still flags a repeated full name (regression guard)', () => {
+      const doc = TEMPLATE([P1, 'Maya Brooks won again.']);
       const plan = planCheck(doc, { mode: 'story', settings: DEFAULT_SETTINGS, store: EMPTY_STORE });
+      expect(ids(plan)).toContain('house.last-name-after');
       expect(ids(plan)).not.toContain('house.full-name-first');
     });
   });
-
 });
 
 describe('findTextRange (extension selection)', () => {
