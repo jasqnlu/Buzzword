@@ -54,13 +54,13 @@ export const AP_MORE_SOURCES: QuestionSource[] = [
     },
   },
   {
-    id: 'apmore.serial', ruleIds: ['ap.serial-comma'],
-    unflaggableOptions: true, // dropping the first comma too is wrong, but it isn't this rule
+    id: 'apmore.oxford', ruleIds: ['house.oxford-comma'],
+    unflaggableOptions: true, // losing the first comma is wrong, but it isn't this rule
     make(rng) {
       const [a, b, c] = pick(rng, LISTS);
       const event = pick(rng, EVENTS);
-      return question(`apmore.serial:${a}${event}`, [`The ${event} will have `, 0, '.'], [
-        slot('ap.serial-comma', `${a}, ${b}, and ${c}`, [`${a}, ${b} and ${c}`], [`${a}, ${b}, and ${c}`, `${a} ${b} and ${c}`]),
+      return question(`apmore.oxford:${a}${event}`, [`The ${event} will have `, 0, '.'], [
+        slot('house.oxford-comma', `${a}, ${b} and ${c}`, [`${a}, ${b}, and ${c}`], [`${a}, ${b} and ${c}`, `${a} ${b}, and ${c}`]),
       ]);
     },
   },

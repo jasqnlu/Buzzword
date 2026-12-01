@@ -165,10 +165,10 @@ fixes('grade hyphens', [
   ['Her fifth-grade class came.', 'Her fifth grade class came.'],
 ]);
 clean('grade hyphens', 'ap.grade-hyphen', ['The first graders sang.', 'It is an eighth-grade-level text.']);
-flags('serial comma', 'ap.serial-comma', ['The flag is red, white, and blue.', 'Bring pens, paper, or pencils.']);
-clean('serial comma', 'ap.serial-comma', [
-  'The flag is red, white and blue.', 'She moved from Reno, Nevada, and stayed.', 'Lee, however, and Brooks left.',
-  'Lee, a junior, and Brooks won.', 'It opened Oct. 5, 2026, and closed.', 'He ran, and she walked.',
+flags('Oxford comma', 'house.oxford-comma', ['The flag is red, white and blue.', 'Bring pens, paper or pencils.', 'Bring pens, tape, paper and pencils.', 'She thanked Ortega, Brooks and Moreno.', 'The team was tired, hungry and ready.']);
+clean('Oxford comma', 'house.oxford-comma', [
+  'The flag is red, white, and blue.', 'After practice, players and coaches left.', 'However, players and coaches left.', 'On Friday, Brooks and Moreno.', 'Today, Brooks and Moreno.',
+  'Maya Brooks, freshman and captain, spoke.', 'He left, smiling and waving.', 'The band, which sang and danced.', 'She likes pens and paper.', 'They visited Reno, Nevada and Boise.', 'Honestly, players and coaches.',
 ]);
 flags('seasons', 'ap.seasons', ['It opens in the Fall.', 'It opens in Spring 2027.']);
 clean('seasons', 'ap.seasons', ['It opens in the fall.', 'She watched the Winter Olympics.', 'Tickets for the Winter Formal sold out.', 'Fall is here.']);

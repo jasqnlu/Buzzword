@@ -1,4 +1,4 @@
-// More AP rules, from docs/ap-rule-notes.md (checked against the 58th edition) and published
+// More rules, from docs/ap-rule-notes.md (checked against the 58th edition) and published
 // reports of its changes. Reasons are written in our own words.
 
 import type { Rule } from '../types';
@@ -47,15 +47,28 @@ const NOT_A_LIST = new Set(('however though too then instead again meanwhile als
   'kentucky louisiana maine maryland massachusetts michigan minnesota mississippi missouri montana nebraska nevada ohio oklahoma oregon ' +
   'pennsylvania tennessee texas utah vermont virginia washington wisconsin wyoming canada mexico france england japan china italy spain germany').split(' '));
 
-export const apSerialComma: Rule = {
-  id: 'ap.serial-comma', pack: 'ap', category: 'Punctuation', title: 'No comma before “and”',
+// A sentence that opens with one of these has a comma after its introduction: "After practice, players and coaches left."
+const INTRO = /^(?:after|before|during|in|on|at|for|with|without|when|while|as|if|since|because|although|though|once|until|by|from|despite|like|unlike|this|last|next|today|tonight|yesterday|tomorrow|now|then|here|there|first|second|finally|instead|meanwhile|also|yes|no|still|however|[a-z]+ly|to|under|over|through|throughout|along|among|between|every|each|one|following|according)$/i;
+
+/** House style, decided Nov. 30, 2026. AP leaves this comma out. */
+export const houseOxfordComma: Rule = {
+  id: 'house.oxford-comma', pack: 'house', category: 'Punctuation', title: 'Oxford comma',
   safe: false, inQuotes: 'apply',
-  reason: 'A simple list has no comma before and or or.',
-  why: 'Write red, white and blue. Keep the last comma only when the list is confusing without it.',
+  reason: 'In a list of three or more, put a comma before and or or.',
+  why: 'Write red, white, and blue. The B uses the Oxford comma, though AP doesn’t.',
   find(ctx) {
-    return regexHits(ctx, /(?<=\b[A-Za-z’'-]+, )([A-Za-z’'-]+),(?= (?:and|or) [A-Za-z“"])/g, (m) => {
-      if (NOT_A_LIST.has(m[1].toLowerCase())) return null;
-      return { start: m.index, end: m.index + m[0].length, replacement: m[1] };
+    return regexHits(ctx, /(?<=\b([A-Za-z’'-]+), )((?:the |a |an )?[A-Za-z’'-]+)(?= (?:and|or) (?:the |a |an )?([A-Za-z’'-]+)(?:[.,;:?!”"]|$))/gm, (m) => {
+      const [, first, middle, last] = m;
+      const word = middle.replace(/^(?:the|a|an) /, '');
+      if (NOT_A_LIST.has(word.toLowerCase()) || NOT_A_LIST.has(first.toLowerCase())) return null;
+      const opening = ctx.text.slice(0, m.index).split(/[.!?]\s+|\n|[“"”]/).pop()!.trim().split(/\s+/)[0].replace(/,$/, '');
+      if (INTRO.test(opening)) return null;
+      // Names go with names and plain words with plain words; "Lee, freshman and captain" is a description, not a list.
+      const caps = [first, word, last].map((w) => /^[A-Z]/.test(w));
+      if (!(caps[0] === caps[1] && caps[1] === caps[2])) return null;
+      if (/ing$/.test(word) && /ing$/.test(last) && !/ing$/.test(first)) return null; // "left, smiling and waving"
+      if (/^(?:which|who|whose|where|when|but|so|not|he|she|they|it|we|you)$/i.test(word)) return null;
+      return { start: m.index, end: m.index + m[0].length, replacement: `${middle},` };
     });
   },
 };
@@ -101,4 +114,4 @@ export const apSpelling: Rule = {
   },
 };
 
-export const AP_MORE_RULES: Rule[] = [apSmallNumbers, apMillions, apGradeHyphen, apSerialComma, apSeasons, apChildcare, apSpelling];
+export const AP_MORE_RULES: Rule[] = [apSmallNumbers, apMillions, apGradeHyphen, houseOxfordComma, apSeasons, apChildcare, apSpelling];

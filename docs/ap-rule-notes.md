@@ -102,7 +102,7 @@ AP's quotations entry says:
 | Rule | Where it comes from | Type |
 |---|---|---|
 | `ap.small-numbers` | Notes above, checked against the 58th edition | Card |
-| `ap.serial-comma` | Notes above, checked against the 58th edition | Card |
+| `ap.serial-comma` | Removed Nov. 30: The B uses the Oxford comma (`house.oxford-comma`) | None |
 | `ap.millions` | Notes above, checked against the 58th edition | Suggestion |
 | `ap.grade-hyphen` | Notes above, checked against the 58th edition | Suggestion |
 | `ap.percent`: `%` is the default, with no space and a leading zero | Notes above, checked against the 58th edition | Suggestion |
