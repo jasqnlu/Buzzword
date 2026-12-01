@@ -26,6 +26,11 @@ describe('people and groups', () => {
     ['They met Maya Brooks, 17.'], // one weak kind
     ['They met Maya Brooks, senior Ana and Brooks.'], // the class year is Ana’s
     ['Sam walked by.'],
+    ['Maya Brooks said no.'], // said alone is weak
+    ['Head Coach Dana Lee smiled.'], // so is a capitalized title
+    ['We met guard Sam Ortega there.'],
+    ['Senior Maya Brooks, 17, wins again\nThey left.'], // headlines
+    ['Is Senior Maya Brooks, 17, ready?\nThey left.'],
     ['Coach Ortega said no.'],
     ['Senior Advanced Placement Society members met.'],
     ['Burlingame High School said no.'],
@@ -36,20 +41,21 @@ describe('people and groups', () => {
   ])('says nothing about %s', (text) => expect(both(text)).toEqual(NEITHER));
   it.each([
     ['We met senior Maya Brooks there.', 'Maya Brooks'],
-    ['We met ASB President Maya Brooks there.', 'Maya Brooks'],
-    ['Head Coach Dana Lee smiled.', 'Dana Lee'],
-    ['We met Dr. Dana Lee there.', 'Dana Lee'],
+    ['ASB President Maya Brooks said no.', 'Maya Brooks'],
+    ['Head Coach Dana Lee said no.', 'Dana Lee'],
+    ['They saw Dr. Dana Lee, 40, there.', 'Dana Lee'],
     ['We met editor-in-chief Ana Ruiz there.', 'Ana Ruiz'],
-    ['Maya Brooks said no.', 'Maya Brooks'],
+    ['Maya Brooks said no. “Ok,” Brooks said.', 'Maya Brooks'],
+    ['We saw senior Grace Park there.', 'Grace Park'],
     ['Maya Brooks, 17, said no.', 'Maya Brooks'],
-    ['Yesterday Maya Brooks said no.', 'Maya Brooks'],
-    ['“No,” said Maya Brooks.', 'Maya Brooks'],
+    ['Yesterday Maya Brooks, 17, said no.', 'Maya Brooks'],
+    ['“No,” said Maya Brooks, 17.', 'Maya Brooks'],
     ['“No,” said sophomore Maya Brooks.', 'Maya Brooks'],
     ['Maya Brooks, 17, ran. Then they met Brooks.', 'Maya Brooks'],
     ['Maya Brooks, a senior, ran. “We saw Brooks,” she said.', 'Maya Brooks'], // quoted counts
     ['Maya Brooks, a senior who runs, won. They met Brooks.', 'Maya Brooks'],
-    ['On Tuesday Maya Brooks said no.', 'Maya Brooks'],
-    ['We met coach John F. Brooks there.', 'John F. Brooks'],
+    ['On Tuesday Maya Brooks, 17, said no.', 'Maya Brooks'],
+    ['We met coach John F. Brooks there. “Yes,” Brooks said.', 'John F. Brooks'],
     ['We met coach Sam Ortega Jr. there.', 'Sam Ortega'],
     ['Violinist Sam Ortega said so. We like junior Sam Ortega now.', 'Sam Ortega'],
   ])('finds the person in %s', (text, full) => expect(both(text)).toEqual({ people: [full], named: [] }));
@@ -60,7 +66,7 @@ describe('people and groups', () => {
   it.each([
     ['He went to the Teacher Maya Brooks Center.', 'Teacher Maya Brooks Center'],
     ['The Junior League met.', 'Junior League'],
-    ['They joined the Junior Devils.', 'Junior Devils'],
+    ['They joined the Blue Devils.', 'Blue Devils'],
     ['They watched “Coach Carter.”', 'Coach Carter'],
     ['He ran in Spirit Week today.', 'Spirit Week'],
   ])('finds the group in %s', (text, group) => expect(both(text)).toEqual({ people: [], named: [group] }));
@@ -77,7 +83,7 @@ describe('mentions', () => {
     expect(mentions('We met senior Sam King. King tides came.\nFans love King')).toEqual(['full: Sam King', 'last: King']);
   });
   it('skips a last name inside a place or another name', () => {
-    const text = 'Senior Maya Brooks and junior Sam Ortega met at Brooks Avenue near Ortega Field. They like Coach Ortega and Mr. Ortega and Ortega’s Cafe and the Ortega family. They like Ortega.';
+    const text = 'We saw senior Maya Brooks and junior Sam Ortega meet at Brooks Avenue near Ortega Field. They like Ortega’s Cafe and the Ortega family and “Big” Ortega. They like Ortega.';
     expect(mentions(text)).toEqual(['full: Maya Brooks', 'full: Sam Ortega', 'last: Ortega']);
     expect(buildStoryMap(text).personAt(text.indexOf('Brooks Avenue'))).toBeNull();
   });
@@ -111,8 +117,8 @@ describe('mentions', () => {
     expect(map.personAt(text.lastIndexOf('Brooks'))).toBeNull();
   });
   it('doesn’t give a bare last name to one person when someone unclear may share it', () => {
-    expect(mentions('Senior Maya Brooks met Ana Brooks. They like Brooks.')).toEqual(['full: Maya Brooks']);
-    expect(mentions('Senior Maya Brooks met Ana Brooks \uFFFC. They like Brooks.')).toEqual(['full: Maya Brooks']);
+    expect(mentions('They saw senior Maya Brooks met Ana Brooks. They like Brooks.')).toEqual(['full: Maya Brooks']);
+    expect(mentions('They saw senior Maya Brooks met Ana Brooks \uFFFC. They like Brooks.')).toEqual(['full: Maya Brooks']);
     expect(mentions('Senior Sam Cruz met junior Ana de la Cruz. They like Cruz.')).toContain('last: Cruz');
   });
   it('marks quoted and headline mentions', () => {
@@ -125,7 +131,7 @@ describe('mentions', () => {
     ]);
   });
   it('calls a short unpunctuated line a headline, and a long one not', () => {
-    const line = (words: number) => buildStoryMap(`We met senior Maya Brooks${' yes'.repeat(words - 5)}`).people[0].mentions[0].headline;
+    const line = (words: number) => buildStoryMap(`We met Maya Brooks${' yes'.repeat(words - 4)}\nWe met senior Maya Brooks.`).people[0].mentions[0].headline;
     expect(line(14)).toBe(true);
     expect(line(15)).toBe(false);
   });
@@ -138,12 +144,66 @@ describe('mentions', () => {
     ['Sam \uFFFC Ortega said no.'],
   ])('drops a name beside a gap: %s', (text) => expect(both(text)).toEqual(NEITHER));
   it('drops a last name beside a gap', () => {
-    expect(mentions('Senior Sam Ortega ran. They like Ortega \uFFFC.')).toEqual(['full: Sam Ortega']);
+    expect(mentions('We saw senior Sam Ortega. They like Ortega \uFFFC.')).toEqual(['full: Sam Ortega']);
+  });
+});
+
+describe('review round 1', () => {
+  it.each([
+    ['The Associated Press said no.'], ['The Washington Post said it.'],
+    ['Students at Aragon High said the food is bad.'], ['A spokesperson for Apple Music said no.'],
+    ['Hillsdale Mall said no.'], ['Girls Who Code said no.'],
+    ['At Burlingame Maya Brooks said no.'],
+    ['Burlingame will host Menlo Atherton on Friday.'], ['The Panthers host Sacred Heart.'],
+    ['They like sophomore World History classes.'], ['He has freshman Physical Education class today.'],
+    ['She wrote her senior Common App essay.'], ['They made student Google Classroom accounts.'],
+    ['Students attended Senior Bake Sale and Student Art Show.'], ['They saw Senior Awards Ceremony there.'],
+    ['They hiked Twin Peaks Trail.'], ['Seniors Got Talent is here.'], ['Do Students Need Sleep?'],
+    ['In junior Spanish Literature class, she met Literature fans.'],
+    ['From Apple Music, 17, we heard. For Apple Music said so.'],
+  ])('lists nobody in %s', (text) => expect(people(text)).toEqual([]));
+  it.each([['the Freshman Football team'], ['the Vice Principal'], ['the Head Coach'], ['the Senior Class'], ['the Junior Varsity'], ['the Athletic Director']])(
+    '%s is no group', (phrase) => expect(both(`They met ${phrase} there.`)).toEqual(NEITHER));
+  it.each([
+    ['On Monday, Councilmember Dana Lee said no. Dana Lee said yes. “Ok,” Lee said.', ['full: Dana Lee', 'full: Dana Lee', 'last: Lee']],
+    ['On Monday, Violinist Dana Lee said no. Dana Lee said yes. “Ok,” Lee said.', ['full: Dana Lee', 'full: Dana Lee', 'last: Lee']],
+    ['They met Violinist Dana Lee. We like junior Dana Lee.', ['full: Dana Lee', 'full: Dana Lee']],
+    ['Junior Maria Garcia Lopez ran. “Yes,” Garcia Lopez said.', ['full: Maria Garcia Lopez', 'last: Garcia Lopez']],
+    ['Senior Maya R. Brooks ran. Maya Brooks said no. “Yes,” Brooks said.', ['full: Maya R. Brooks', 'full: Maya Brooks', 'last: Brooks']],
+    ['We met senior Maya Rose Brooks. We met senior Maya Brooks. They like Brooks.', []],
+    ['Maria Garcia Lopez, 17, ran. “Yes,” Garcia Lopez said.', []], // which is the full name?
+    ['We met senior Maria Ana Ruiz and junior Ana Ruiz.', []],
+    ['We met senior Maria Garcia Lopez. They like Garcia Lopez and Lopez.', []],
+  ])('never makes one person two: %s', (text, expected) => {
+    expect(mentions(text)).toEqual(expected);
+    expect(people(text).length).toBeLessThanOrEqual(1);
+  });
+  it('keeps both words of a two-word last name', () => {
+    expect(buildStoryMap('Junior Maria Garcia Lopez ran. “Yes,” Garcia Lopez said.').people[0]).toMatchObject({ first: 'Maria', last: 'Garcia Lopez' });
+  });
+  it.each([
+    ['Coach Ortega praised the team. “We won,” Ortega said. Later, junior Sam Ortega scored.', ['full: Sam Ortega']],
+    ['Mr. Brooks teaches math. “I like it,” Brooks said. He met senior Maya Brooks later.', ['full: Maya Brooks']],
+    ['Ms. Brooks teaches math. “I like it,” Brooks said. He met senior Maya Brooks later.', ['full: Maya Brooks']],
+    ['We met junior Sam Ortega. They like Ortega. Then coach Ortega left. They like Ortega.', ['full: Sam Ortega', 'last: Ortega']],
+    ['We saw coach Sam Ortega. Coach Ortega smiled.', ['full: Sam Ortega', 'last: Ortega']],
+    ['We met coach Sam Ortega. When Ortega ran, they left. After Ortega won, they cheered.', ['full: Sam Ortega', 'last: Ortega', 'last: Ortega']],
+    ['We met coach Sam Ortega. When Coach Ortega ran, they left.', ['full: Sam Ortega', 'last: Ortega']],
+    ['coach Sam Ortega spoke. Coach Ortega smiled.', ['full: Sam Ortega', 'last: Ortega']],
+    ['Seniors Maya and Ana Brooks ran. Senior Ana Brooks won. “Great,” Brooks said.', ['full: Ana Brooks', 'full: Ana Brooks']],
+    ['We saw senior Maya Brooks. “Up” Brooks fans sang. “Yes!” Brooks said. They like Brooks.', ['full: Maya Brooks', 'last: Brooks', 'last: Brooks']],
+  ])('gives a last name only to its person: %s', (text, expected) => expect(mentions(text)).toEqual(expected));
+  it.each([
+    ['Martin Luther King Jr. Day'], ['Dr. Martin Luther King Jr. Middle School'],
+  ])('finds no full name inside %s', (phrase) => {
+    const text = `They like ${phrase} now. We read about senior Martin Luther King Jr. there.`;
+    expect(mentions(text)).toEqual(['full: Martin Luther King']);
+    expect(buildStoryMap(text).personAt(text.indexOf('Martin'))).toBeNull();
   });
 });
 
 describe('lookups', () => {
-  const text = 'Junior Sam Ortega joined the Junior League.';
+  const text = 'We saw junior Sam Ortega join the Junior League.';
   const map = buildStoryMap(text);
   it('finds the person at an offset', () => {
     const at = text.indexOf('Sam');
@@ -168,7 +228,7 @@ describe('lookups', () => {
 
 describe('context', () => {
   it('builds the map from its own text by default', () => {
-    const ctx = createContext('Maya Brooks said no.');
+    const ctx = createContext('We met senior Maya Brooks.');
     expect(ctx.story.people[0].full).toBe('Maya Brooks');
     expect(ctx).toMatchObject({ storyOffset: 0, names: true });
   });
