@@ -27,8 +27,8 @@
 Click the bee in any Google Doc, then click **Check whole story**.
 
 - **✏️ Fixes show up as real suggestions.** Only fixes Buzzword is sure about are added as ordinary Google Docs suggestions, so you accept or reject each one the way you already do. Buzzword never edits your text on its own.
-- **🙋 The tricky ones are left to you.** Anything that might be a false alarm or needs a person, like *Mr. Park* or *Room 112*, gets a card explaining the rule, with **Find in doc**, **Ignore** and **Why?**.
-- **📰 It knows the whole style guide.** 92 rules based on AP style and *The B*'s own guide: dates, times, numbers, places, people, quotes, punctuation, sports and word choice.
+- **🙋 The tricky ones are left to you.** Anything that might be a false alarm or needs a person, like *Mr. Park* or *Room 112*, gets a card explaining the rule, with **Find in doc**, **Ignore**, and **Why?**.
+- **📰 It knows the whole style guide.** 92 rules based on AP style and *The B*'s own guide: dates, times, numbers, places, people, quotes, punctuation, sports, and word choice.
 - **🧠 It reads the context.** For example, it drops the state after California cities (*Santa Clara, ~~Calif.,~~*) but spells it out elsewhere (*Reno, Nevada*). It also leaves word choice alone inside quotes, so speakers keep their own words.
 - **🔒 It stays private.** Buzzword uses rules, not AI. Your text is checked in your browser and goes only to Google's own Docs API. Buzzword has no server. See the [privacy policy](PRIVACY.md).
 

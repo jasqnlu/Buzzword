@@ -63,13 +63,11 @@ Name rules (use the story map, alerts only, not in the Hive):
 
 - `house.full-name-first`: a person's first mention should use the full name.
 - `house.last-name-after`: after the first mention, use the last name only.
-- `house.family-first-name`: family members who share a last name get first names after the first mention.
+- `house.family-first-name`: flags a last name two people share, once both are named.
 - `house.asb-first`: write out `Associated Student Body (ASB)` before using `ASB`.
 
 ## Context rules (later, need first/second-reference tracking)
 
-- Full name on first reference, then last name only. Family members: first name after the first reference.
-- `ASB`: `Associated Student Body (ASB)` first, then `ASB`.
 - UC names: `UC Davis` → `UCD`, `UCSB`, `UCSD` on second reference; `UC Berkeley` → `Berkeley` or `Cal`; UCLA always; no abbreviation for Irvine, Riverside or Merced.
 - Officer titles: capitalized before a name (`ASB Vice President`), lowercase as a description.
 - Class names: lowercase subjects (`math`, `biology`) unless it's a language or a full special-class name (`AP Statistics`, `ROP Desktop Publishing`).
@@ -110,4 +108,4 @@ The spec's MVP is 10 AP rules. The guide adds about 18 safe rules that are cheap
 | All 12 stories | 20 | 14 | 48 | 34 | 0 |
 | Held 6 | 11 | 9 | 26 | 18 | 0 |
 
-The stories were written by the builders, so real drafts may score differently. `house.family-first-name` caught none of its five marks.
+The stories were written by the builders, so real drafts may score differently. `house.family-first-name` caught none of its five marks: the marked names start sentences without “said,” or the story doesn’t clearly show two people. It does fire in clear cases, such as `“Great,” Ortega said` after both Ortegas are named.

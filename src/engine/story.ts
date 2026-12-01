@@ -3,7 +3,7 @@
 
 import { inTitle } from './certainty';
 import {
-  AGE_OR_YEAR, ARTICLE, BEFORE_SCORE, BYLINE, CALENDAR, CAPTION, GROUP_LAST, MONTH_NAME, NAME_AFTER_SUFFIX, NEXT_SCORE, NOT_FIRST_NAME, NOT_LAST_NAME, PARTICLES,
+  AGE_OR_YEAR, ARTICLE, BEFORE_SCORE, BYLINE, CALENDAR, CAPTION, CREDIT_INSIDE, CREDIT_LINE, GROUP_LAST, MONTH_NAME, NAME_AFTER_SUFFIX, NEXT_SCORE, NOT_FIRST_NAME, NOT_LAST_NAME, PARTICLES,
   PREPOSITION, SAID, SAID_OTHER, STARTERS, SUFFIX, SURNAMES, THING_AFTER, TITLE_PART, isRole, roleName, saidBy,
 } from './story-words';
 import { textHelpers } from './text';
@@ -245,7 +245,7 @@ export function buildStoryMap(text: string): StoryMap {
     });
   }
   function mention(start: number, end: number, kind: Mention['kind']): Mention {
-    return { start, end, kind, quoted: ctx.inQuote(start), headline: lineAt(start).headline };
+    return { start, end, kind, quoted: ctx.inQuote(start), headline: lineAt(start).quiet };
   }
 
   const families: StoryMap['families'] = [];
@@ -279,8 +279,6 @@ function makeMap(text: string, people: Person[], named: StoryMap['named'], famil
   };
 }
 
-export const EMPTY_STORY: StoryMap = makeMap('', [], [], []);
-
 function add<T>(map: Map<string, T[]>, key: string, value: T): void {
   const all = map.get(key);
   if (all) all.push(value);
@@ -308,7 +306,11 @@ function tokenize(text: string): Token[] {
 
 interface Alone { start: number; end: number; before?: string; title: string | null; sentence: boolean; said: boolean; headline: boolean }
 
-export interface Line { end: number; headline: boolean; noEvidence: boolean }
+export interface Line {
+  end: number; headline: boolean; noEvidence: boolean;
+  /** A headline, or a caption known by its photo credit. Name rules skip it. */
+  quiet: boolean;
+}
 
 /** One sentence of under 15 words. */
 export function isShortSentence(line: string): boolean {
@@ -320,7 +322,7 @@ export function isShortSentence(line: string): boolean {
 /** A headline is short with no end punctuation, a question or an exclamation. Captions and bylines count too. */
 export function findLines(text: string): Line[] {
   let at = 0;
-  return text.split('\n').map((raw) => {
+  return text.split('\n').map((raw, i, all) => {
     const end = at + raw.length;
     at = end + 1;
     const line = raw.trim();
@@ -329,6 +331,7 @@ export function findLines(text: string): Line[] {
     const short = few && !/[.!?…][”"’')]*$/.test(line);
     const loud = few && /[?!][”"’')]*$/.test(line);
     const headline = caption || short || (loud && isShortSentence(line));
-    return { end, headline, noEvidence: headline || (few && line.endsWith('?')) };
+    const credit = CREDIT_INSIDE.test(line) || CREDIT_LINE.test(all[i + 1]?.trim() ?? '');
+    return { end, headline, quiet: headline || credit, noEvidence: headline || (few && line.endsWith('?')) };
   });
 }

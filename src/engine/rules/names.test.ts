@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { check, QUIZ_INFO, RULE_INFO } from '../engine';
-import { buildStoryMap, EMPTY_STORY } from '../story';
+import { buildStoryMap } from '../story';
 import type { CheckOptions } from '../engine';
 import { NAME_RULES } from './names';
+
+const EMPTY_STORY = buildStoryMap('');
 
 const IDS = ['house.full-name-first', 'house.last-name-after', 'house.family-first-name', 'house.asb-first'];
 const found = (text: string, options: CheckOptions = {}) => check(text, options).filter((i) => IDS.includes(i.ruleId));
@@ -266,8 +268,37 @@ describe('house.asb-first', () => {
     'ASB wins again\nThey left.',
     'Photo: ASB met on Dec. 1.',
     `It began ${GAP} today. ASB met.`,
+    `ASB${GAP} met Friday.`, `ASB ${GAP} met Friday.`, `ASB\u00a0${GAP} met Friday.`, `They like ASB ${GAP}. Then ASB left.`, // it may be spelled out there
     ...['President', 'Vice President', 'Secretary', 'Treasurer', 'Historian', 'Director', 'Commissioner', 'Adviser', 'Senior President', 'Junior Class Treasurer', 'Representative', 'Rep.', 'Manager', 'Officer', 'Coordinator', 'Chief of Staff', 'Spirit and Rally Commissioner', 'Clubs & Service Officer', 'Director of Events', 'Executive Vice President']
       .map((t) => `They met ASB ${t} Maya Brooks.`),
     'They met ASBs and @ASB there.',
   ])('does not flag %s', (text) => expect(flags(text)).toEqual([]));
+});
+
+describe('photo captions', () => {
+  const first = 'Senior Opal Renfro said hi. They like Renfro.';
+  const caption = 'Opal Renfro paints a mural on Aug. 30.';
+  const full = 'Senior Opal Renfro spent a whole week on the mural by the gym, and the class will paint more.';
+  const captions = [
+    `${caption} (Photo courtesy of Dana Lee)`,
+    `${caption} (Photo courtesy of Dana Lee.)`,
+    `${full} (Photos by Dana Lee.)`,
+    `${caption} (Courtesy of Dana Lee.)`,
+    ...['Photo by Dana Lee', 'Photos by Dana Lee.', '(Photo courtesy of Dana Lee)', 'Courtesy of Dana Lee', 'Photo credit: Dana Lee'].flatMap((credit) => [`${caption}\n${credit}`, `${full}\n${credit}`]),
+  ];
+  it.each(captions)('doesn’t flag a name in %s', (text) => expect(flags(`${first}\n${text}\nThey left.`)).toEqual([]));
+  it.each(captions)('doesn’t count as the first time: %s', (text) => {
+    expect(flags(`They paint.\n${text}\n${first}`)).toEqual([]);
+    expect(flags(`They paint.\n${text}\n“Fun,” Renfro said. “Yes,” senior Opal Renfro said.`)).toEqual(['full-name-first: Renfro']);
+  });
+  it('covers ASB', () => {
+    expect(flags('They left.\nASB paints a mural on Aug. 30. (Photo courtesy of Dana Lee.)')).toEqual([]);
+    expect(flags('They left.\nASB paints a mural on Aug. 30.\nPhoto by Dana Lee')).toEqual([]);
+  });
+  it.each([
+    `${first}\nThen Opal Renfro left.\n\nPhoto by Dana Lee`, // not directly before
+    `${first}\nThen Opal Renfro left (photos are below).`,
+    `${first}\nThen Opal Renfro left (Photography is next).`,
+    `${first}\nThen Opal Renfro left.\nPhotos of it are online now, as they said.`,
+  ])('still flags %s', (text) => expect(flags(text)).toEqual(['last-name-after: Opal Renfro']));
 });

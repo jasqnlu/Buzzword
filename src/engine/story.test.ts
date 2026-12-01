@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { createContext } from './context';
 import { check } from './engine';
-import { buildStoryMap, EMPTY_STORY } from './story';
+import { buildStoryMap } from './story';
 import { STORIES } from './fixtures/stories';
+
+const EMPTY_STORY = buildStoryMap('');
 
 const people = (text: string) => buildStoryMap(text).people.map((p) => p.full);
 const named = (text: string) => buildStoryMap(text).named.map((s) => text.slice(s.start, s.end));

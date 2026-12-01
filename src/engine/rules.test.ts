@@ -2,8 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { check, fixAll, RULE_INFO } from './index';
 import { applySafeFixes } from './engine';
 import { CORRECT_SENTENCES } from './fixtures/correct';
-import { EMPTY_STORY, buildStoryMap } from './story';
+import { buildStoryMap } from './story';
 import type { Settings } from './types';
+
+const EMPTY_STORY = buildStoryMap('');
 
 const ids = (text: string, settings?: Partial<Settings>) => check(text, { settings }).map((i) => i.ruleId);
 

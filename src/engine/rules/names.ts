@@ -7,6 +7,8 @@ import type { Hit, Rule, RuleInfo, TextContext } from '../types';
 import { capitalize } from './helpers';
 
 const GAP = '\uFFFC';
+/** A pending suggestion right after may spell it out. */
+const GAP_NEXT = /^[ \u00a0]?\uFFFC/;
 const FAMILY = /^[ \u00a0](?:family|household)\b/i;
 /** "Ortega fans": the name describes a thing. */
 const PLURAL = /^[ \u00a0](?:(?!(?:is|was|has|does|says)\b)\p{Ll}+s|children|people|men|women)(?![\p{L}’'])/u;
@@ -110,7 +112,7 @@ const lastNameAfter: Rule = {
     if (!ctx.names) return [];
     const { text, aside, fulls, wordBefore, isSentenceStart, sentence, suffix } = reader(ctx);
     const lead = leadEnd(text);
-    const secondEnd = lead < 0 ? -1 : findLines(text).find((l) => l.end > lead && !l.headline)?.end ?? -1;
+    const secondEnd = lead < 0 ? -1 : findLines(text).find((l) => l.end > lead && !l.quiet)?.end ?? -1;
     return ctx.story.people.flatMap((p) => {
       const [first, ...again] = fulls(p).filter((m) => !aside(m));
       if (p.shared || !first || !again.length) return [];
@@ -164,7 +166,7 @@ const asbFirst: Rule = {
     const { inQuote } = textHelpers(text);
     const lines = findLines(text);
     const lead = leadEnd(text);
-    const counts = (at: number) => !inQuote(at) && !inOpenQuote(text, at) && !lines.find((l) => at <= l.end)!.headline;
+    const counts = (at: number) => !inQuote(at) && !inOpenQuote(text, at) && !lines.find((l) => at <= l.end)!.quiet;
     for (const m of text.matchAll(/(?<![\p{L}\p{N}_@#/.-])ASB(?![\p{L}\p{N}_])/gu)) {
       const start = m.index;
       const end = start + 3;
@@ -172,7 +174,7 @@ const asbFirst: Rule = {
       const spelled = BODY_BEFORE.test(before) || BODY_AFTER.test(text.slice(end, end + 50));
       // In (“ASB”), the quotation marks aren't speech.
       if (!counts(spelled && /[“"]$/.test(before) ? start - 1 : start) || OFFICER.test(text.slice(end, end + 80))) continue;
-      if (spelled || text.slice(0, start).includes(GAP)) return [];
+      if (spelled || GAP_NEXT.test(text.slice(end, end + 2)) || text.slice(0, start).includes(GAP)) return [];
       if (start < lead) continue; // maybe a headline
       return place(ctx, { start, end }, { hint: 'Write Associated Student Body (ASB) the first time' });
     }

@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_SETTINGS } from '../engine/types';
+import { NAME_RULES } from '../engine/rules/names';
+import { NAME_RULE_IDS } from '../shared/types';
 import { BREAK, findTextRange, flattenDocument, textAt, type DocsDocument, type DocsStructuralElement } from './flatten';
 import { EMPTY_STORE, buildSuggestRequests, collectSuggestionIds, finishCheck, planCheck } from './plan';
 
@@ -171,6 +173,55 @@ describe('planCheck', () => {
     const first = planCheck(doc, { mode: 'story', settings: DEFAULT_SETTINGS, store: EMPTY_STORE });
     const store = { ...EMPTY_STORE, ignored: [first.flags[0].fp] };
     expect(planCheck(doc, { mode: 'story', settings: DEFAULT_SETTINGS, store }).flags).toHaveLength(0);
+  });
+
+  describe('repeated names at paragraph starts', () => {
+    const P1 = 'Senior Maya Brooks ran. “Great,” Brooks said.';
+    const [A, B] = ['Maya Brooks won the first race.', 'Maya Brooks lost the second one.'];
+    const plan = (doc: DocsDocument, store = EMPTY_STORE) => planCheck(doc, { mode: 'story', settings: DEFAULT_SETTINGS, store });
+    const repeats = (p: ReturnType<typeof plan>) => p.flags.filter((c) => c.ruleId === 'house.last-name-after');
+
+    it('accepting one fix keeps the other card', () => {
+      const [first, second] = repeats(plan(TEMPLATE([P1, A, B])));
+      // What “Suggest this fix” stores.
+      const store = { ...EMPTY_STORE, tracked: [{ i: ['s.one'], f: first.fp, r: first.ruleId }] };
+      const next = plan(TEMPLATE([P1, A.replace('Maya Brooks', 'Brooks'), B]), store);
+      expect(next.resolved).toEqual({ accepted: 1, rejected: 0 });
+      expect(next.store.rejected).toEqual([]);
+      expect(repeats(next).map((c) => c.fp)).toEqual([second.fp]);
+    });
+
+    it('rejecting one fix hides only that card', () => {
+      const [first, second] = repeats(plan(TEMPLATE([P1, A, B])));
+      const store = { ...EMPTY_STORE, tracked: [{ i: ['s.one'], f: first.fp, r: first.ruleId }] };
+      const next = plan(TEMPLATE([P1, A, B]), store);
+      expect(next.resolved).toEqual({ accepted: 0, rejected: 1 });
+      expect(repeats(next).map((c) => c.fp)).toEqual([second.fp]);
+    });
+
+    it('ignoring one card keeps the other', () => {
+      const doc = TEMPLATE([P1, A, B]);
+      const [first, second] = repeats(plan(doc));
+      expect(repeats(plan(doc, { ...EMPTY_STORE, ignored: [first.fp] })).map((c) => c.fp)).toEqual([second.fp]);
+    });
+
+    it('covers every name rule', () => {
+      expect([...NAME_RULE_IDS]).toEqual(NAME_RULES.map((r) => r.id));
+    });
+
+    it('reads only 24 characters after, on the same line', () => {
+      const fps = (a: string, next: string) => repeats(plan(TEMPLATE([P1, a, next]))).map((c) => c.fp);
+      expect(fps(A, 'They left.')).toEqual(fps(A, 'We stayed.'));
+      const long = 'Maya Brooks won the first race in the rain ';
+      expect(fps(`${long}today.`, 'They left.')).toEqual(fps(`${long}again.`, 'They left.'));
+    });
+
+    it('leaves other rules’ saved fingerprints alone', () => {
+      const p = plan(TEMPLATE(['It ends at 6pm today.', 'It starts at 8:30 and ends.', '6pm is late.']));
+      expect([...p.toSuggest, ...p.flags].map((c) => [c.ruleId, c.fp])).toEqual([
+        ['ap.times', '1b59325'], ['ap.times', '1tvgw2v'], ['ap.time-no-ampm', '5k82yt'], ['house.numeral-start', 'g2n5hk'],
+      ]);
+    });
   });
 
   describe('selections use the whole story', () => {

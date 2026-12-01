@@ -2,8 +2,6 @@ import { buildStoryMap, type StoryMap } from './story';
 import { textHelpers } from './text';
 import type { TextContext } from './types';
 
-export { findQuoteSpans } from './text';
-
 export interface ContextOptions {
   story?: StoryMap;
   storyOffset?: number;
