@@ -3,10 +3,10 @@ import { createContext } from './context';
 import { AP_RULES } from './rules/ap';
 import { AP_MORE_RULES } from './rules/ap-more';
 import { HOUSE_RULES } from './rules/house';
-import { UNVERIFIED_RULES } from './rules/unverified';
+import { GUIDE_RULES } from './rules/guides';
 import { DEFAULT_SETTINGS, type Issue, type Rule, type RuleInfo, type Settings } from './types';
 
-export const ALL_RULES: Rule[] = [...AP_RULES, ...AP_MORE_RULES, ...HOUSE_RULES, ...UNVERIFIED_RULES];
+export const ALL_RULES: Rule[] = [...AP_RULES, ...AP_MORE_RULES, ...HOUSE_RULES, ...GUIDE_RULES];
 
 /** Every rule id the engine can report, with its metadata (for the sidebar and tests). */
 export const RULE_INFO: Record<string, RuleInfo> = (() => {
@@ -19,7 +19,7 @@ export const RULE_INFO: Record<string, RuleInfo> = (() => {
   return map;
 })();
 
-/** The rules the Hive teaches: everything that has been verified. */
+/** The rules the Hive teaches. Rules marked quiz: false are left out. */
 export const QUIZ_INFO: Record<string, RuleInfo> = Object.fromEntries(Object.entries(RULE_INFO).filter(([, r]) => r.quiz !== false));
 
 export interface CheckOptions {

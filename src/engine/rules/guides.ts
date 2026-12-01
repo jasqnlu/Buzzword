@@ -1,6 +1,6 @@
-// Rules from public AP summaries and The B's own guide, not checked against the current Stylebook.
-// All are alerts (never suggestions) and stay out of the Hive until verified.
-// Sources for each one: docs/ap-rule-notes.md. Wording is ours.
+// Alert-only rules from public AP summaries and The B's own guide. The AP ones were checked by
+// hand in the Stylebook (Nov. 30, 2026); see docs/ap-rule-notes.md. They stay alerts because a
+// pattern can't always tell a word from part of a name. Wording is ours.
 
 import type { Category, Hit, Pack, QuoteMode, Rule, TextContext } from '../types';
 import { inTitle } from '../certainty';
@@ -17,13 +17,16 @@ const WHOLE = '(?<![A-Za-z]-)(?<!\\b(?:hundred|thousand|and) )\\b';
 /** A figure can't start a sentence, so leave spelled-out numbers there alone. */
 const figure = (word: string, at: number, ctx: TextContext) => (ctx.isSentenceStart(at) ? null : { ...NUM, ...TENS, ...TEENS }[word.toLowerCase()] ?? null);
 
+/** Not in the Hive: a hard topic, a fix that would rewrite a quote, and house rules still being tried out. */
+const NO_QUIZ = new Set(['ap.suicide', 'ap.brackets', 'house.class-names', 'house.who-that', 'house.group-it', 'house.mix-ups']);
+
 function card(id: string, category: Category, title: string, reason: string, why: string, inQuotes: QuoteMode, fixes: Array<[RegExp, Fix]>, hint?: string): Rule {
   return {
-    id, category, title, reason, inQuotes, pack: id.split('.')[0] as Pack, safe: false, quiz: false,
-    why: id.startsWith('ap.') ? `${why} Not yet checked against the current AP Stylebook.` : why,
+    id, category, title, reason, inQuotes, pack: id.split('.')[0] as Pack, safe: false, why,
+    ...(NO_QUIZ.has(id) ? { quiz: false as const } : {}),
     find: (real) => {
       // Nonbreaking spaces count as spaces; same length, so offsets still line up.
-      const ctx = { ...real, text: real.text.replace(/ /g, ' ') };
+      const ctx = { ...real, text: real.text.replace(/\u00a0/g, ' ') };
       return fixes.flatMap(([re, to]) => regexHits(ctx, re, (m): Hit | null => {
         if (id !== 'ap.no-en-dash' && inTitle(ctx, m.index, m.index + m[0].length)) return null;
         const out = typeof to === 'string' ? cased(m, ctx, to) : to(m, ctx);
@@ -47,19 +50,20 @@ const prefix = (m: RegExpExecArray, ctx: TextContext) =>
   (/^[a-z]+-[A-Z]|^[A-Z]{2}/.test(m[0]) ? null : cased(m, ctx, m[0].replace('-', '').toLowerCase()));
 const lower = (m: RegExpExecArray, ctx: TextContext) => (ctx.isSentenceStart(m.index) ? null : m[0].toLowerCase());
 
-export const UNVERIFIED_RULES: Rule[] = [
+export const GUIDE_RULES: Rule[] = [
   // ------------------------------------------------------------ Numbers
   card('ap.ages', 'Numbers', 'Ages use figures', 'Use a figure for an age, with hyphens before a noun.', 'Write a 5-year-old girl and the 16-year-old. No hyphens in: she is 16 years old.', 'apply', [
     [new RegExp(`${WHOLE}(${AGES})[- ]year[- ]old(s?)\\b`, 'gi'), (m, ctx) => { if (/^[A-Z]/.test(m[0])) return null; const n = figure(m[1], m.index, ctx); return n && `${n}-year-old${m[2]}`; }],
     [/\b(\d{1,3})(?: year[- ]old|-year old)(s?)\b/g, (m, ctx) => (ctx.isSentenceStart(m.index) ? null : `${m[1]}-year-old${m[2]}`)],
     [new RegExp(`${WHOLE}(${AGES}) years old\\b`, 'gi'), (m, ctx) => { const n = figure(m[1], m.index, ctx); return n && `${n} years old`; }],
   ]),
-  card('ap.measurements', 'Numbers', 'Measurements use figures', 'Use figures for sizes, distances, speeds and temperatures.', 'Write 6 feet, 3 miles and 80 degrees.', 'apply', [
+  card('ap.measurements', 'Numbers', 'Size and distance', 'Use figures for sizes, distances, speeds and temperatures.', 'Write 6 feet, 3 miles and 80 degrees. Spell out zero degrees.', 'apply', [
     [new RegExp(`${WHOLE}(?<!\\b(?:whole|own|on|both) )(${NUMS})(?= (?:feet|inches|miles|yards|meters|kilometers|pounds|miles per hour)\\b)`, 'gi'), (m, ctx) => figure(m[1], m.index, ctx)],
     [new RegExp(`${WHOLE}(${Object.keys(TENS).join('|')})(?= degrees\\b(?! of\\b))`, 'gi'), (m, ctx) => figure(m[1], m.index, ctx)],
+    [/(?<![\d.,-])0(?= degrees\b)/g, (m, ctx) => (ctx.isSentenceStart(m.index) ? 'Zero' : 'zero')],
   ]),
-  card('ap.yardage', 'Sports', 'Yardage uses figures', 'Use a figure with a hyphen for yard lines and gains.', 'Write the 5-yard line and a 9-yard gain.', 'apply', [
-    [new RegExp(`${WHOLE}(${NUMS})[- ]yard(?= (?:line|gain|loss|run|rush|pass|reception|penalty|touchdown|field goal)\\b)`, 'gi'), (m, ctx) => { const n = figure(m[1], m.index, ctx); return n && `${n}-yard`; }],
+  card('ap.yardage', 'Sports', 'Yardage uses figures', 'Use a figure with a hyphen for gains and plays.', 'Write a 9-yard gain and a 5-yard run.', 'apply', [
+    [new RegExp(`${WHOLE}(${NUMS})[- ]yard(?= (?:gain|loss|run|rush|pass|reception|penalty|touchdown|field goal)\\b)`, 'gi'), (m, ctx) => { const n = figure(m[1], m.index, ctx); return n && `${n}-yard`; }],
   ]),
   card('ap.scores', 'Sports', 'Scores use a hyphen', 'Write scores as figures with a hyphen.', 'Write won 28-14, not won 28 to 14. Votes do use to: 12 to 9.', 'apply', [
     // A score ends the phrase; "won 10 to 12 games" counts something.
@@ -77,14 +81,14 @@ export const UNVERIFIED_RULES: Rule[] = [
   ]),
 
   // ------------------------------------------------------------ People
-  card('ap.job-titles', 'People', 'Job descriptions are lowercase', 'Job descriptions aren’t formal titles, so keep them lowercase.', 'Write teacher Dana Lee and professor Sam Ortega. Formal titles like Principal are capitalized right before a name.', 'apply', [
+  card('ap.job-titles', 'People', 'Job descriptions are lowercase', 'Job descriptions aren’t formal titles, so keep them lowercase.', 'Write teacher Dana Lee and professor Sam Ortega. Professor Emeritus and formal titles like Principal are capitalized right before a name.', 'apply', [
     [/(?<=\b(?:the|met|with|and|by|from|to|[a-z]+) |, )(?:Professor|Teacher|Counselor|Custodian|Librarian|Host)(?= [A-Z][A-Za-z’'.]+ [A-Z][a-z]+)(?! (?:[A-Z][a-z]+ )*(?:Emeritus|Body|Union|Council|Board|Week|Award|Breakfast|Visit|Series|Office|Club|Appreciation|Association|Day|Night))/g, lower],
     [/(?<=[A-Z][a-z]+ )Host(?= [A-Z][a-z]+ [A-Z][a-z]+)/g, lower],
   ]),
   card('ap.title-after-name', 'People', 'Title after a name', 'A title after a name is lowercase.', 'Write Dana Lee, principal of the school. Capitalize it only right before the name: Principal Dana Lee.', 'apply', [
     [/(?<=[A-Z][a-z]+ [A-Z][A-Za-z’']+, (?:the |a |former )?)(?:Principal|Superintendent|Mayor|Governor|Senator|Director|President|Captain|Professor)(?= (?:of|at|for) (?:the|our|[A-Z])|,)/g, (m) => m[0].toLowerCase()],
   ]),
-  card('ap.degrees', 'People', 'Academic degrees', 'It’s a bachelor’s degree, a master’s degree and an associate degree.', 'Bachelor of Arts and Master of Science have no apostrophe. Use Ph.D. only after a full name.', 'apply', [
+  card('ap.degrees', 'People', 'Academic degrees', 'It’s a bachelor’s degree, a master’s degree and an associate degree.', 'Bachelor of Arts and Master of Science have no apostrophe. It’s better to say someone has a doctorate. Use Ph.D. sparingly, after a full name.', 'apply', [
     [/\bbachelors?[’']? degree|\bbachelor degree/gi, 'bachelor’s degree'],
     [/\bmasters?[’']? degree|\bmaster degree/gi, 'master’s degree'],
     [/(?<=\b(?:a|her|his|their|earned|has) )(bachelor|master)s(?= in\b)/g, (m) => `${m[1]}’s`],
@@ -155,6 +159,34 @@ export const UNVERIFIED_RULES: Rule[] = [
     [/(?<=\b(?:vice|assistant|school’s|our|the new) )principle(?= (?:[A-Z]|said|told|spoke|announced|at\b))|(?<=\bvice[ -])principle(?=s?\b)/g, 'principal'],
     [/(?<=\b[Tt]he )principle(?= (?:said|told|spoke|announced)\b)/g, 'principal'],
     [/\bPrinciple(?= [A-Z][a-z]+ [A-Z][a-z]+)/g, () => 'Principal'],
+  ]),
+
+  card('ap.underway', 'Words', 'Underway', 'Underway is one word.', 'Write The project is underway.', 'apply', [[/\bunder[ -]way\b(?! (?:too|of)\b)/gi, 'underway']]),
+  card('ap.premiere', 'Words', 'Premier or premiere', 'A premiere is a first showing. Premier means first in rank.', 'Write the film’s world premiere and a premier program.', 'apply', [
+    [/(?<=\b(?:world|season|series|film|movie) )premier\b(?! (?:league|team))/g, 'premiere'],
+    [/\bpremier(?= (?:night|screening|party)\b)/g, 'premiere'],
+    [/(?<=\ba )premiere(?= (?:program|school|team|college|athlete|venue)\b)/g, 'premier'],
+  ]),
+  card('ap.farther', 'Words', 'Farther or further', 'Farther is for distance. Further is for time or degree.', 'Write ran 2 miles farther and further discussion.', 'skip', [
+    [/(?<=\b(?:miles|feet|yards|blocks|meters) )further\b(?! (?:discussion|details))/g, 'farther'],
+    [/\bfurther(?= (?:down the (?:road|street|field|hall)|than \d+ (?:miles|feet|yards))\b)/g, 'farther'],
+    [/\bfarther(?= (?:discussion|information|notice|questions|details|study|changes)\b)/gi, 'further'],
+  ]),
+  card('ap.lay-lie', 'Words', 'Lay or lie', 'Lay takes an object. Lie doesn’t.', 'Write She is lying on the floor, but She is laying the book on the floor.', 'skip', [
+    [/(?<=\b(?:is|are|was|were) )laying(?= on the (?:floor|ground|bed|grass|field|couch|beach|track|stage)(?:[.,;]|$| (?:after|before|when|while|during)\b))/gm, 'lying'],
+  ]),
+  card('ap.company', 'Punctuation', 'No comma before Inc.', 'Don’t put a comma before Inc., Co., Corp. or Ltd.', 'Write PepsiCo Inc.', 'apply', [
+    [/(?<=[A-Z][A-Za-z]+), (?=(?:Inc|Corp|Co|Ltd)\.)/g, () => ' '],
+  ]),
+  card('ap.city-of', 'Places', 'City is lowercase', 'Lowercase city in the city of Burlingame.', 'Capitalize it only in a name, like Redwood City or City Council.', 'apply', [
+    [/(?<=\b(?:the|The) )City(?= of (?:(?:San|South|Santa|Foster|Redwood|Daly|Menlo|Palo|Los|New) [A-Z][a-z]+|[A-Z][a-z]+)(?! [A-Z])\b)(?! of (?:Angels|Light|Lights|Hope|Industry|San\b(?! [A-Z])|God|Stars)\b)/g, () => 'city'],
+  ]),
+  card('ap.brackets', 'Quotes', 'No brackets in quotes', 'Don’t use square brackets in a quote.', 'Paraphrase, or explain it outside the quote. Don’t change the speaker’s words.', 'only', [
+    [/\[[^\]\n]{1,60}\]/g, () => ''],
+  ], 'Paraphrase or explain outside the quote'),
+  card('ap.titled', 'Words', 'Titled', 'A work is titled. A person is entitled to something.', 'Write a book titled “Home,” not entitled “Home.”', 'skip', [[/\bentitled(?=,? [“"])/g, 'titled']]),
+  card('ap.amid', 'Words', 'Amid, among, while', 'Use amid, among and while.', 'Not amidst, amongst or whilst.', 'skip', [
+    [/\bamidst\b/gi, 'amid'], [/\bamongst\b/gi, 'among'], [/\bwhilst\b/gi, 'while'],
   ]),
 
   // ------------------------------------------------------------ The B's own guide

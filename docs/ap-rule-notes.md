@@ -114,10 +114,9 @@ AP's quotations entry says:
 
 ---
 
-## Unverified rules added Nov. 30, 2026 (`src/engine/rules/unverified.ts`)
+## Rules from public guides, added Nov. 30, 2026 (`src/engine/rules/guides.ts`)
 
-All alerts, none in the Hive. Written in our own words from public summaries, not from AP Stylebook Online.
-Once checked in the current Stylebook, remove `quiz: false` and add Hive questions.
+Written in our own words from public summaries. An editor then looked up the AP rules in the Stylebook by hand and reported the results on Nov. 30, 2026 (short notes below). All are alerts, because a pattern can't always tell a word from part of a name.
 
 Sources: **S** [SJSU Writing Center, AP Style, 2024](https://gcp-web.sjsu.edu/writingcenter/docs/handouts/AP%20Style-2024.pdf) (56th edition) · **K** [Kennesaw State Writing Center](https://campus.kennesaw.edu/current-students/academics/writing-center/resources/docs/style-specific/ap-general-rules.pdf) · **P9** [PR Newswire, Sept. 2026](https://mediablog.prnewswire.com/2026/09/09/ap-style-sept-2026/) · **P3** [March 2026](https://mediablog.prnewswire.com/2026/03/18/ap-style-march-2026) · **P12** [Dec. 2025](https://mediablog.prnewswire.com/2025/12/10/ap-style-december-2025) · **A** [ACES, April 2026](https://aceseditors.org/2026/04/24/ap-announces-stylebook-changes-healthcare-tops-list/) · **R** [PRSA, 2024](https://prsa.org/article/looking-at-the-latest-edition-of-the-ap-stylebook-ST-June24) · **B** The B's guide · **N** notes above · **G** general knowledge
 
@@ -150,4 +149,21 @@ Sources: **S** [SJSU Writing Center, AP Style, 2024](https://gcp-web.sjsu.edu/wr
 
 **Read but not used:** Purdue OWL (its notice forbids rewriting), Journalist's Resource (no-derivatives license), a 2014 high school sports guide (contradicts itself). Not read: Arkansas Pressbooks (refused automated reading), Auburn and Xavier (missing pages).
 
-**Independent check, Nov. 30, 2026:** a second Claude agent tested all 25 with about 340 sentences and re-read the sources. Its false alarms are now regression tests in `unverified.test.ts`. Secondary sources aren't the Stylebook, so these rules stay unverified.
+**Independent check, Nov. 30, 2026:** a second Claude agent tested all 25 with about 340 sentences and re-read the sources. Its false alarms are now regression tests in `guides.test.ts`. Secondary sources aren't the Stylebook, so the hand lookups below matter more.
+
+### Hand lookups, reported Nov. 30, 2026
+
+All 24 listed rules were confirmed, including `ap.childcare`, `ap.seasons` and `ap.spelling`. Notes:
+
+- Temperatures: figures, but spell out zero.
+- Professor Emeritus is capitalized.
+- Degrees: better to say someone has a doctorate. Use Ph.D. sparingly.
+- Prefixes: keep the hyphen before a capital and with doubled prefixes. `reelect` is closed up.
+- Kickoff and playoff are nouns; kick off and play off are the verbs.
+- Comprise: active voice only.
+- **Unsettled:** the notes say `5 yard line` has no hyphen, but P9 writes `5-yard line`. `ap.yardage` skips yard lines until someone rechecks.
+
+Also confirmed and added as alerts: `ap.underway`, `ap.premiere`, `ap.farther`, `ap.lay-lie`, `ap.company`, `ap.city-of`, `ap.brackets`, `ap.titled`, `ap.amid`.
+Not answered, so not added: `myself`, quotation marks around slang, how to write school years.
+
+Not in the Hive: `ap.suicide` (not a game topic), `ap.brackets` (the fix would change a quote) and the four `house.*` rules in that file (still being tried out).

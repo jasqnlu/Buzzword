@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { QUIZ_INFO, RULE_INFO, check } from '../index';
-import { UNVERIFIED_RULES } from './unverified';
+import { GUIDE_RULES } from './guides';
 
 /** [rule, wrong text, what the alert proposes (null = hint only)] */
 const FLAGS: Array<[string, string, string | null]> = [
@@ -70,6 +70,19 @@ const FLAGS: Array<[string, string, string | null]> = [
   ['house.class-names', 'Her Biology class met.', 'biology'],
   ['house.group-it', 'The choir performed their best.', 'its'],
   ['house.mix-ups', 'They bring there own lunch.', 'their'],
+  ['ap.measurements', 'It was 0 degrees.', 'zero'],
+  ['ap.underway', 'The project is under way.', 'underway'],
+  ['ap.premiere', 'They went to the season premier.', 'premiere'],
+  ['ap.premiere', 'It is a premiere program.', 'premier'],
+  ['ap.farther', 'She ran 2 miles further.', 'farther'],
+  ['ap.farther', 'They need farther discussion.', 'further'],
+  ['ap.lay-lie', 'He was laying on the floor.', 'lying'],
+  ['ap.company', 'She works for Acme, Inc.', ' '],
+  ['ap.city-of', 'The City of Burlingame agreed.', 'city'],
+  ['ap.city-of', 'It is near the City of San Mateo.', 'city'],
+  ['ap.brackets', '“It [the gym] is new,” Lee said.', null],
+  ['ap.titled', 'She wrote a book entitled “Home.”', 'titled'],
+  ['ap.amid', 'He sat amongst friends.', 'among'],
 ];
 
 /** Correct sentences none of these rules may flag. */
@@ -101,9 +114,14 @@ const FINE = [
   'She told students that work was due Monday.', 'He reminded players that play would resume.', 'He told parents that need-based aid ended.',
   'The band played as parents took their seats.', 'The team won after players raised their level.', 'The club is for students and their families.', 'The team was cheered by fans waving their flags.',
   'Its a cappella group sang.', 'Its not-for-profit arm grew.', 'Open your welcome packet.', 'People there own cars.', 'When they got there teachers were waiting.', 'They can effect real change.', 'It could effect lasting reform.', 'It is a 16-year-old tradition.',
+  'It was zero degrees.', 'It fell to 10 degrees.', 'The ball is on the five-yard line.', 'The ball is on the 5 yard line.', 'She met Professor Emeritus Dana Lee.',
+  'The project is underway.', 'They are under way too much stress.', 'They went to the season premiere.', 'The Premier League began.', 'The premier spoke.', 'It is a premier program.',
+  'She ran 2 miles farther.', 'They need further discussion.', 'She is laying the book on the floor.', 'He was lying on the floor.', 'They are laying down rules.',
+  'She works for Acme Inc.', 'The city of Burlingame agreed.', 'They watched “The City of Angels.”', 'The City of Burlingame Parks Department met.', 'Redwood City won.', 'The [draft] is due.',
+  'She is entitled to a break.', 'She wrote a book titled “Home.”', 'He sat among friends.', '“He sat amongst friends,” Lee said.',
 ];
 
-describe('unverified rules', () => {
+describe('guide rules', () => {
   it.each(FLAGS)('%s flags: %s', (id, text, want) => {
     const hit = check(text).find((i) => i.ruleId === id);
     expect(hit, 'no alert').toBeDefined();
@@ -112,14 +130,13 @@ describe('unverified rules', () => {
     if (want === null) expect(hit!.hint).toBeTruthy();
   });
   it.each(FINE)('leaves alone: %s', (text) => {
-    const mine = new Set(UNVERIFIED_RULES.map((r) => r.id));
+    const mine = new Set(GUIDE_RULES.map((r) => r.id));
     expect(check(text).filter((i) => mine.has(i.ruleId)).map((i) => `${i.ruleId}: ${i.original}`)).toEqual([]);
   });
-  it('has a test for every rule, is never a suggestion and stays out of the Hive', () => {
-    for (const r of UNVERIFIED_RULES) {
+  it('has a test for every rule and is never a suggestion', () => {
+    for (const r of GUIDE_RULES) {
       expect(FLAGS.some(([id]) => id === r.id), r.id).toBe(true);
       expect(RULE_INFO[r.id].safe).toBe(false);
-      expect(QUIZ_INFO[r.id]).toBeUndefined();
     }
   });
 });
