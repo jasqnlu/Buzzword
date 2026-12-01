@@ -17,7 +17,7 @@ const SMALL_WORDS = /^(?:a|an|and|as|at|but|by|for|from|in|of|on|or|the|to|with)
 const PLAIN_SPEECH = new Set(['explained', 'stated', 'commented', 'remarked', 'noted', 'mentioned', 'replied', 'responded', 'answered']);
 
 /** Inside quotation marks that hold a title ("Okay Computer") or single words, not a spoken sentence. */
-export function inTitle(ctx: TextContext, start: number, end: number): boolean {
+export function inTitle(ctx: Pick<TextContext, 'text' | 'inQuote'>, start: number, end: number): boolean {
   if (!ctx.inQuote(start)) return false;
   const open = Math.max(ctx.text.lastIndexOf('“', start), ctx.text.lastIndexOf('"', start - 1));
   const tail = ctx.text.slice(end).search(/[”"]/);

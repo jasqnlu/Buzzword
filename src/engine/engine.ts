@@ -1,5 +1,5 @@
 import { isUncertain } from './certainty';
-import { createContext } from './context';
+import { createContext, type ContextOptions } from './context';
 import { AP_RULES } from './rules/ap';
 import { AP_MORE_RULES } from './rules/ap-more';
 import { HOUSE_RULES } from './rules/house';
@@ -22,7 +22,7 @@ export const RULE_INFO: Record<string, RuleInfo> = (() => {
 /** The rules the Hive teaches. Rules marked quiz: false are left out. */
 export const QUIZ_INFO: Record<string, RuleInfo> = Object.fromEntries(Object.entries(RULE_INFO).filter(([, r]) => r.quiz !== false));
 
-export interface CheckOptions {
+export interface CheckOptions extends ContextOptions {
   settings?: Partial<Settings>;
   /** Rule ids to skip entirely. */
   disabled?: string[];
@@ -32,7 +32,7 @@ export interface CheckOptions {
 export function check(text: string, options: CheckOptions = {}): Issue[] {
   const settings: Settings = { ...DEFAULT_SETTINGS, ...options.settings };
   const disabled = new Set(options.disabled ?? []);
-  const ctx = createContext(text);
+  const ctx = createContext(text, options);
   const found: Array<Issue & { priority: number }> = [];
 
   for (const rule of ALL_RULES) {
