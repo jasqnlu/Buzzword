@@ -133,7 +133,7 @@ function resolvedLine(r: CheckResult): string {
 
 function renderGroups(r: CheckResult): string {
   return [
-    group('flags', 'Needs you', r.flags, 'Buzzword can’t fix these on its own. Edit them in the doc, or ignore them.'),
+    group('flags', 'Needs you', r.flags, 'Buzzword isn’t sure about these. Check each one, then use its fix, edit the doc yourself, or ignore it.'),
     group('suggested', 'Suggested in the doc', r.suggested, 'Accept or reject these with the ✓ and ✕ on each suggestion in the doc.'),
   ].join('');
 }

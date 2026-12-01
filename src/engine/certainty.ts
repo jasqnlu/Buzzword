@@ -52,7 +52,6 @@ export function isUncertain(ctx: TextContext, id: string, hit: Hit): boolean {
     case 'house.coach-lower': return /^Coach$/.test(original) || prevWord === 'a';
     case 'house.blue-devils': return /['’]s$/.test(original) || !/[BD]/.test(original);
     case 'house.said-verbs': return !PLAIN_SPEECH.has(original);
-    case 'house.weekday-with-date': return !!prevWord && (/^(?:last|next|this|that|past|every|each|the|a)$/i.test(prevWord) || (/^[A-Z]/.test(prevWord) && prevWord !== 'On')); // "Black Friday", "next Tuesday, Dec. 8"
     case 'house.decades': return !/\bthe[ \u00a0]+(?:early |mid-|late )?$/i.test(before) || !/^(?:[.,;:)”"]|[ \u00a0]+(?:and|or)\b|\s*$)/.test(after);
     case 'house.fillers': {
       // Only a filler set off by a comma is surely a filler: "I think, um, we" or "Um, so we".

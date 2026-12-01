@@ -120,7 +120,7 @@ export const GUIDE_RULES: Rule[] = [
     [/\bdaylight savings(?: time)?\b/gi, (m, ctx) => (ctx.isSentenceStart(m.index) ? 'Daylight saving time' : 'daylight saving time')],
   ]),
   card('ap.last-next-day', 'Dates', 'Skip “last” and “next”', 'The verb already shows which day you mean.', 'Write The team won Tuesday, not The team won last Tuesday. Use the date if it’s more than a week away.', 'skip', [
-    [/(?<!\b(?:the|a|[A-Za-z]+[’']s?|my|our|their|his|her|its) )\b(?:last|next) (?:Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day\b(?! (?:of|before|after|in)\b)/gi, () => ''],
+    [/(?<!\b(?:the|a|[A-Za-z]+[’']s?|my|our|their|his|her|its) )\b(?:last|next) (?:Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day\b(?! (?:of|before|after|in)\b)(?!,? (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.? \d)/gi, () => ''],
   ], 'Use just the day, or the date'),
   card('ap.street-plural', 'Places', 'Two streets', 'Lowercase the plural: Sixth and Seventh streets.', 'Capitalize Street with one name, but not streets after two.', 'apply', [
     [/(?<=\b(?:[A-Z][a-z]+|\d+(?:st|nd|rd|th)) and (?:[A-Z][a-z]+|\d+(?:st|nd|rd|th)) )(?:Streets|Avenues|Boulevards|Roads|Drives)\b(?! [A-Z])/g, (m) => m[0].toLowerCase()],

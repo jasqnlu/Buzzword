@@ -330,8 +330,22 @@ export const houseWeekdayDate: Rule = {
   reason: 'Don’t use a day of the week with a date.',
   why: 'Write on Sept. 5, not on Tuesday, Sept. 5.',
   find(ctx) {
-    const re = new RegExp(`\\b(${WEEKDAYS.join('|')}),?[ \\u00a0]+(?=(?:${monthNames})\\.?[ \\u00a0]+\\d)`, 'g');
-    return regexHits(ctx, re, (m) => hit(m, { replacement: '' }));
+    const re = new RegExp(`\\b(?:((?:[Ll]ast|[Nn]ext|[Tt]his(?: past)?|[Pp]ast)[ \\u00a0]+))?(${WEEKDAYS.join('|')}),?[ \\u00a0]+(?=(?:${monthNames})\\.?[ \\u00a0]+\\d)`, 'g');
+    return regexHits(ctx, re, (m) => {
+      // "next Tuesday, Dec. 8" loses "next" too, so it doesn't become "next Dec. 8".
+      if (m[1]) {
+        const before = ctx.text.slice(0, m.index);
+        return /\b(?:the|a|this|[A-Za-z]+[’']s?)[ \u00a0]+$/i.test(before)
+          ? hit(m, { hint: 'Use the date without the day' })
+          : hit(m, { replacement: '', uncertain: true });
+      }
+      // "Black Friday, Nov. 27" or "every Friday, Dec. 4": deleting the day would break the sentence.
+      const prev = /([A-Za-z’']+)[ \u00a0]+$/.exec(ctx.text.slice(0, m.index))?.[1];
+      if (prev && (/^(?:that|every|each|the|a)$/i.test(prev) || (/^[A-Z]/.test(prev) && !/^(?:On|By|Until|Since|From|Before|After)$/.test(prev)))) {
+        return hit(m, { hint: 'Use the date without the day, unless the day is part of a name' });
+      }
+      return hit(m, { replacement: '' });
+    });
   },
 };
 

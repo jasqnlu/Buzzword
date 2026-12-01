@@ -301,6 +301,30 @@ describe('correct sentences never get a suggestion', () => {
   });
 });
 
+// An alert's "Suggest this fix" button must not break the sentence either.
+describe('fixes offered on alerts', () => {
+  const offered = (text: string, id: string) => check(text).filter((i) => i.ruleId === id).map((i) => {
+    expect(i.safe).toBe(false);
+    return i.replacement === null ? null : text.slice(0, i.start) + i.replacement + text.slice(i.end);
+  });
+  it.each([
+    ['The game is next Tuesday, Dec. 8.', 'The game is Dec. 8.'],
+    ['Last Friday, Nov. 27, they won.', 'Nov. 27, they won.'],
+    ['It opens this Friday, Dec. 4.', 'It opens Dec. 4.'],
+    ['Black Friday, Nov. 27, is busy.', null],
+    ['Every Friday, Dec. 4 included, is busy.', null],
+    ['The Friday, Dec. 4, game is off.', null],
+    ['It was the last Friday, Dec. 4, of class.', null],
+  ])('%s', (text, want) => {
+    expect(offered(text, 'house.weekday-with-date')).toEqual([want]);
+    expect(check(text).filter((i) => i.ruleId === 'ap.last-next-day')).toEqual([]);
+  });
+  it('still suggests the plain case', () => {
+    expect(fixAll('The game is on Tuesday, Dec. 8.')).toBe('The game is on Dec. 8.');
+    expect(fixAll('On Tuesday, Dec. 8, they won.')).toBe('On Dec. 8, they won.');
+  });
+});
+
 // ---------------------------------------------------------------- Engine behavior
 
 describe('engine', () => {
