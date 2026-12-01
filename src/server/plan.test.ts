@@ -218,6 +218,15 @@ describe('planCheck', () => {
       expect(card.docStart).toBe(para.startIndex! + 'oldnew fans cheered. Then '.length);
     });
 
+    it('places a selection with a pending suggestion in the middle', () => {
+      const doc = TEMPLATE([P1, ['Fans cheered ', { text: 'old', del: 's.1' }, { text: 'new', ins: 's.1' }, ' loudly. Then Maya Brooks won.\n']]);
+      const para = doc.body!.content!.find((c) => c.paragraph?.elements?.[1]?.textRun?.suggestedDeletionIds)!;
+      const plan = run(doc, { startIndex: para.startIndex!, endIndex: para.endIndex! - 1 });
+      const cards = [...plan.toSuggest, ...plan.flags].filter((c) => c.ruleId === 'house.last-name-after');
+      expect(cards).toHaveLength(1);
+      expect(cards[0].docStart).toBe(para.startIndex! + 'Fans cheered oldnew loudly. Then '.length);
+    });
+
     it('gives no grade-name card for a place name in a table', () => {
       const table = makeDoc([{ table: ['She joined the Junior League.'] }]);
       const t = run(table, { startIndex: 1, endIndex: table.body!.content![0].endIndex! });
