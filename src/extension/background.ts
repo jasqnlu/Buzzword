@@ -7,7 +7,7 @@ import { findTextRange, textAt, type DocsDocument } from '../server/flatten';
 import { EMPTY_STORE, buildSuggestRequests, collectSuggestionIds, finishCheck, planCheck, type DocStore } from '../server/plan';
 import type { CardIssue, CheckMode, CheckResult, InitialState } from '../shared/types';
 import { addFlags, chromeSync } from '../hive/store';
-import { clearToken, getToken } from './auth';
+import { clearToken, getToken, rejectAccount } from './auth';
 
 /** The "Web application" OAuth client ID, put in by scripts/build.mjs from extension.config.json. */
 declare const WEB_CLIENT_ID: string;
@@ -126,8 +126,10 @@ async function callDocs(method: 'GET' | 'POST', path: string, body?: unknown, re
     if (res.status === 403 && /SERVICE_DISABLED|has not been used in project|is disabled/.test(text)) {
       throw new Error('Buzzword’s Google Docs connection is switched off (the Google Docs API isn’t enabled for its Google Cloud project). Tell the Buzzword maintainer.');
     }
-    if (res.status === 403) throw new Error('Buzzword can’t edit this doc with the Google account you signed in with. Ask for edit access, or sign in with the account that owns the doc.');
-    if (res.status === 404) throw new Error('Buzzword can’t open this doc with the Google account you signed in with. Make sure that account can edit it.');
+    if (res.status === 403 || res.status === 404) {
+      await rejectAccount();
+      throw new Error('Google didn’t let Buzzword into this doc with the account you picked. Click Check again and choose the account that can edit it.');
+    }
     throw new Error(`Google Docs returned an error (${res.status}). Try again; if it keeps happening, tell the Buzzword maintainer.`);
   }
   return JSON.parse(text);
