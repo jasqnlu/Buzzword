@@ -14,7 +14,12 @@ export const TITLE_PART = /^(?:Head|Vice|Assistant|Associate|Deputy)$/;
 export const THING_AFTER = /^[ \u00a0](?:class|classes|course|essay|account|page|team|program|project|test|exam|teacher|student|fan|ticket|game|member|meeting)s?\b/;
 export const ARTICLE = /^(?:the|an?)$/i;
 export const PREPOSITION = /^(?:at|from|for|of|with|in|to|by|near|around)$/i;
-export const SAID = /^,?[ \u00a0](?:(?:also|has|had)[ \u00a0])?(?:said|says)\b/;
+export const SAID = /^[ \u00a0](?:(?:also|has|had)[ \u00a0])?(?:said|says)\b/;
+/** ", said senior Maya Brooks": someone else is speaking. */
+export const SAID_OTHER = /^,[ \u00a0](?:said|says)[ \u00a0](?:\p{Ll}+[ \u00a0]){0,2}\p{Lu}/u;
+/** Is this name the one who said something? */
+export const saidBy = (text: string, start: number, end: number): boolean => SAID.test(text.slice(end, end + 20)) ||
+  (/[”"][ \u00a0](?:said|says)[ \u00a0]$/.test(text.slice(Math.max(0, start - 7), start)) && /^(?:[.,;:!?]|$)/.test(text.slice(end)));
 /** ", 17," or ", a senior": an age from 13 to 99, or a class year. */
 export const AGE_OR_YEAR = /^, (?:an? (?:freshman|sophomore|junior|senior)\b(?![ \u00a0-](?:varsity|college|high))|(?:1[3-9]|[2-9]\d|freshman|sophomore|junior|senior)(?=[,.;)]|\s*$))/;
 /** In "beat Menlo Atherton, 65," the number may be a score. */

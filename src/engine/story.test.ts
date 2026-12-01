@@ -262,6 +262,10 @@ describe('clearly human', () => {
     ['Maya Brooks ran. “Ok,” Brooks said.'], // one mention, one kind
     ['Maya Brooks ran. “Ok,” Brooks said. “Yes,” Brooks said.'],
     ['Maya Brooks ran. People at Brooks said no. They like Brooks.'],
+    ['They met senior Nora Wilde. Many love reading Wilde, said a teacher.'],
+    ['Many love the junior Nora Wilde, said senior Ana Ruiz.'],
+    ['They read Nora Wilde, 17, said senior Ana Ruiz.'],
+    ['They met senior Nora French. “Fun,” said French teacher Ana Ruiz.'],
     ['Student World Teachers ran. Teachers said no.'], // a sentence start says nothing
   ])('lists nobody in %s', (text) => expect(people(text)).toEqual([]));
   it.each([

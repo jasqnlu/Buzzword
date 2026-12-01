@@ -4,7 +4,7 @@
 import { inTitle } from './certainty';
 import {
   AGE_OR_YEAR, ARTICLE, BEFORE_SCORE, BYLINE, CALENDAR, CAPTION, GROUP_LAST, MONTH_NAME, NAME_AFTER_SUFFIX, NEXT_SCORE, NOT_FIRST_NAME, NOT_LAST_NAME, PARTICLES,
-  PREPOSITION, SAID, STARTERS, SUFFIX, SURNAMES, THING_AFTER, TITLE_PART, isRole, roleName,
+  PREPOSITION, SAID, SAID_OTHER, STARTERS, SUFFIX, SURNAMES, THING_AFTER, TITLE_PART, isRole, roleName, saidBy,
 } from './story-words';
 import { textHelpers } from './text';
 
@@ -125,8 +125,8 @@ export function buildStoryMap(text: string): StoryMap {
       const { start } = tokens[from], { end } = tokens[to];
       if (touchesGap(start, end) || touchesGap(start, tokens[to].next)) return [];
       if (/[^,.!?][”"][ \u00a0]$/.test(text.slice(Math.max(0, start - 3), start))) return []; // “Up” Brooks
-      const quoteBefore = /[”"][ \u00a0](said[ \u00a0])?$/.exec(text.slice(Math.max(0, start - 8), start));
-      const said = !PREPOSITION.test(before?.word ?? '') && (!!quoteBefore?.[1] || SAID.test(text.slice(end, end + 20)));
+      const quoteBefore = /[”"][ \u00a0]$/.test(text.slice(Math.max(0, start - 2), start));
+      const said = !PREPOSITION.test(before?.word ?? '') && saidBy(text, start, end);
       const sentence = ctx.isSentenceStart(start) && !(said && quoteBefore); // “Yes!” Brooks said
       return [{ start, end, before: before?.word, title: title && roleName(title), sentence, said, headline: lineAt(start).headline }];
     });
@@ -193,9 +193,9 @@ export function buildStoryMap(text: string): StoryMap {
       const aside = AGE_OR_YEAR.exec(after)?.[0] ?? '';
       const rest = after.slice(aside.length);
       const score = /\d/.test(aside) && (BEFORE_SCORE.test(sentenceBefore(c.start)) || NEXT_SCORE.test(rest));
-      const said = SAID.test(rest) && !possessive;
+      const said = !possessive && (SAID.test(rest) || (aside !== '' && SAID.test(rest.replace(/^,/, '')) && !SAID_OTHER.test(rest)));
       if (aside && !possessive && !score) kinds.push('aside');
-      if (said || /[”"][ \u00a0]said[ \u00a0]$/.test(text.slice(Math.max(0, c.start - 10), c.start))) kinds.push('said');
+      if (said || /[”"][ \u00a0](?:said|says)[ \u00a0]$/.test(text.slice(Math.max(0, c.start - 7), c.start))) kinds.push('said');
     }
     return kinds;
   };
@@ -310,8 +310,6 @@ interface Alone { start: number; end: number; before?: string; title: string | n
 
 export interface Line { end: number; headline: boolean; noEvidence: boolean }
 
-const SMALL = /^(?:a|an|and|as|at|but|by|for|from|in|of|on|or|the|to|vs|with)$/;
-
 /** One sentence of under 15 words. */
 export function isShortSentence(line: string): boolean {
   if (line.split(/\s+/).length >= 15) return false;
@@ -319,23 +317,18 @@ export function isShortSentence(line: string): boolean {
   return ![...line.matchAll(/(?<=\s)\S/g)].some((m) => isSentenceStart(m.index));
 }
 
-/** A headline is short with no end punctuation, a question or an exclamation, or a title-case first line. Captions and bylines count too. */
+/** A headline is short with no end punctuation, a question or an exclamation. Captions and bylines count too. */
 export function findLines(text: string): Line[] {
   let at = 0;
-  let first = true;
   return text.split('\n').map((raw) => {
     const end = at + raw.length;
     at = end + 1;
     const line = raw.trim();
-    const opens = first && line !== '' && /\S/.test(text.slice(end));
-    if (line) first = false;
     const caption = CAPTION.test(line) || BYLINE.test(line);
     const few = line.split(/\s+/).length < 15;
     const short = few && !/[.!?…][”"’')]*$/.test(line);
-    const words = line.match(/[\p{L}\p{N}]+(?:[’'-][\p{L}\p{N}]+)*/gu) ?? [];
-    const titleCase = opens && few && words.length > 1 && words.every((w) => SMALL.test(w) || !/^\p{Ll}/u.test(w));
     const loud = few && /[?!][”"’')]*$/.test(line);
-    const headline = caption || short || ((titleCase || loud) && isShortSentence(line));
+    const headline = caption || short || (loud && isShortSentence(line));
     return { end, headline, noEvidence: headline || (few && line.endsWith('?')) };
   });
 }
