@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { check, fixAll, RULE_INFO } from './index';
 import { applySafeFixes } from './engine';
 import { CORRECT_SENTENCES } from './fixtures/correct';
+import { EMPTY_STORY, buildStoryMap } from './story';
 import type { Settings } from './types';
 
 const ids = (text: string, settings?: Partial<Settings>) => check(text, { settings }).map((i) => i.ruleId);
@@ -170,6 +171,40 @@ clean('Oxford comma', 'house.oxford-comma', [
   'The flag is red, white, and blue.', 'After practice, players and coaches left.', 'However, players and coaches left.', 'On Friday, Brooks and Moreno.', 'Today, Brooks and Moreno.',
   'Maya Brooks, freshman and captain, spoke.', 'He left, smiling and waving.', 'The band, which sang and danced.', 'She likes pens and paper.', 'They visited Reno, Nevada and Boise.', 'Honestly, players and coaches.',
 ]);
+describe('Oxford comma before a noun and between people', () => {
+  const oxford = (text: string) => check(text).filter((i) => i.ruleId === 'house.oxford-comma');
+  it.each([
+    ['They wore red, white and blue shirts.', 'They wore red, white, and blue shirts.'],
+    ['Red, white or blue shirts sold.', 'Red, white, or blue shirts sold.'],
+    ['At the game, they wore black, gold and white armbands in memory of him.', 'At the game, they wore black, gold, and white armbands in memory of him.'],
+    ['They wore black, red, white and blue shirts.', 'They wore black, red, white, and blue shirts.'],
+    ['They wore red,\u00a0white and\u00a0blue shirts.', 'They wore red,\u00a0white, and\u00a0blue shirts.'],
+    ['They sold small, medium and large shirts.', 'They sold small, medium, and large shirts.'],
+    ['They met senior Maya Brooks, junior Sam Ortega and coach Dana Lee.', 'They met senior Maya Brooks, junior Sam Ortega, and coach Dana Lee.'],
+    ['They met senior Maya Brooks, junior Sam Ortega or co-captain Dana Lee there.', 'They met senior Maya Brooks, junior Sam Ortega, or co-captain Dana Lee there.'],
+    ['The team was led by senior Maya Brooks, junior Sam Ortega and coach Dana Lee.', 'The team was led by senior Maya Brooks, junior Sam Ortega, and coach Dana Lee.'],
+    ['On Friday, senior Maya Brooks, teacher Ana Ruiz, junior Sam Ortega and coach Dana Lee spoke.', 'On Friday, senior Maya Brooks, teacher Ana Ruiz, junior Sam Ortega, and coach Dana Lee spoke.'],
+  ])('%s', (text, fixed) => {
+    const found = oxford(text);
+    expect(found).toHaveLength(1);
+    const [i] = found;
+    expect(i.safe).toBe(false);
+    expect(text.slice(0, i.start) + i.replacement + text.slice(i.end)).toBe(fixed);
+  });
+  it('works without a story map', () => {
+    const text = 'They met senior Maya Brooks, junior Sam Ortega and coach Dana Lee.';
+    expect(check(text, { story: EMPTY_STORY }).map((i) => i.ruleId)).toContain('house.oxford-comma');
+  });
+});
+clean('Oxford comma before a noun and between people', 'house.oxford-comma', [
+  'Red and blue shirts sold.', 'They wore red, white, and blue shirts.', 'At the game, fans and loud parents cheered.',
+  'When the flag is red, white and blue shirts sell.', 'When on Dec. 5 it was red, white and blue shirts sold.', 'When Mr. Lee met senior Maya Brooks, junior Sam Ortega and coach Dana Lee left.', 'They saw Dana Brown, red and blue shirts.', 'They said that if it is small, medium and large shirts fit.',
+  'She took large, black and white photos.', 'The flag, red and blue stripes included, flew.', 'They wore warm, red and blue shirts.',
+  'They met senior Maya Brooks, junior Sam Ortega, and coach Dana Lee.', 'They met senior Maya Brooks, a junior and coach.', 'They met senior Maya Brooks, junior and captain.',
+  'They met senior Maya Brooks and coach Dana Lee.', 'They met senior Maya Brooks, Sam Ortega and coach Dana Lee today.',
+  'After they met senior Maya Brooks, junior Sam Ortega and coach Dana Lee spoke.', 'On Friday, led by senior Maya Brooks, junior Sam Ortega and coach Dana Lee won.',
+  'According to senior Maya Brooks, junior Sam Ortega and coach Dana Lee left.', 'Thanks to senior Maya Brooks, junior Sam Ortega and coach Dana Lee won.',
+]);
 flags('seasons', 'ap.seasons', ['It opens in the Fall.', 'It opens in Spring 2027.']);
 clean('seasons', 'ap.seasons', ['It opens in the fall.', 'She watched the Winter Olympics.', 'Tickets for the Winter Formal sold out.', 'Fall is here.']);
 // Cards only until each one is checked in the Stylebook (docs/ap-rule-notes.md).
@@ -202,6 +237,33 @@ clean('class years', 'house.grade-names', [
   'Seniors voted first.',
   'junior Sam Ortega said',
 ]);
+
+clean('class years in a named group', 'house.grade-names', ['She joined the Junior League.', 'He led the Tenth Grader Club.']);
+clean('job titles in a named group', 'ap.job-titles', ['He went to the Teacher Maya Brooks Center.']);
+describe('class years and job titles near names', () => {
+  it.each([
+    ['house.grade-names', 'We met Junior Sam Ortega there.', 'junior'],
+    ['house.grade-names', 'They met Junior Sam Ortega there.', 'junior'],
+    ['house.grade-names', 'We saw the Freshman Football team.', 'freshman'],
+    ['house.grade-names', 'They met Junior Sam Ortega at the Junior League.', 'junior'],
+    ['ap.job-titles', 'They met Teacher Maya Brooks at the Teacher Maya Brooks Center.', 'teacher'],
+  ])('%s: %s', (id, text, replacement) => {
+    const found = check(text).filter((i) => i.ruleId === id);
+    expect(found).toHaveLength(1);
+    expect(found[0]).toMatchObject({ safe: false, replacement });
+  });
+  it.each([
+    ['house.grade-names', 'She joined the Junior League.'],
+    ['ap.job-titles', 'He went to the Teacher Maya Brooks Center.'],
+  ])('%s looks in the whole story', (id, text) => {
+    const before = 'They met on Friday. ';
+    const story = buildStoryMap(before + text);
+    const at = (storyOffset: number) => check(text, { story, storyOffset }).filter((i) => i.ruleId === id);
+    expect(at(before.length)).toEqual([]);
+    expect(at(before.length + 200)).toHaveLength(1);
+    expect(check(text, { story: EMPTY_STORY }).filter((i) => i.ruleId === id)).toHaveLength(1);
+  });
+});
 
 fixes('vice principal, adviser, website', [
   ['Ask the vice-principal.', 'Ask the vice principal.'],

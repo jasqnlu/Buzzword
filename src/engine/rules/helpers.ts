@@ -32,6 +32,12 @@ export function matchCase(original: string, replacement: string): string {
   return replacement;
 }
 
+/** Is the match part of a group, event or title the whole story shows to be a name? */
+export function inNamedGroup(ctx: TextContext, m: RegExpExecArray): boolean {
+  const start = m.index + ctx.storyOffset;
+  return ctx.story.namedAt(start, start + m[0].length);
+}
+
 export function capitalize(s: string): string {
   return s ? s[0].toUpperCase() + s.slice(1) : s;
 }

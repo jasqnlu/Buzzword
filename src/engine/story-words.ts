@@ -3,7 +3,7 @@
 const list = (words: string) => new Set(words.split(' '));
 export const PARTICLES = list('de la del van von');
 /** Class years, jobs and titles. Plurals match too. */
-const ROLES = list('freshman freshmen sophomore junior senior alumnus alumna mr mrs ms dr coach teacher principal superintendent professor emeritus counselor ' +
+export const ROLES = list('freshman freshmen sophomore junior senior alumnus alumna mr mrs ms dr coach teacher principal superintendent professor emeritus counselor ' +
   'librarian custodian secretary adviser advisor director manager president treasurer commissioner representative editor editor-in-chief reporter writer ' +
   'photographer captain co-captain mayor governor gov senator sen congressman congresswoman rep dean trainer nurse ' +
   'trustee councilmember chancellor officer judge chair chef reverend ' +

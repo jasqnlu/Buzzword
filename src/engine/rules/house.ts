@@ -2,7 +2,7 @@
 // House rules win over AP where they differ.
 
 import type { Hit, Rule } from '../types';
-import { capitalize, changed, fixPeriods, matchCase, regexHits } from './helpers';
+import { capitalize, changed, fixPeriods, inNamedGroup, matchCase, regexHits } from './helpers';
 
 const hit = (m: RegExpExecArray, extra: Partial<Hit> = {}): Hit => ({ start: m.index, end: m.index + m[0].length, ...extra });
 
@@ -25,12 +25,13 @@ export const houseGrades: Rule = {
   why: 'Write sophomore Maya Chen, not 10th grader Maya Chen or Sophomore Maya Chen. Capitalize only in officer titles: Sophomore Vice President.',
   find(ctx) {
     const numbered = regexHits(ctx, /\b(9|10|11|12|[Nn]inth|[Tt]enth|[Ee]leventh|[Tt]welfth)(?:th)?[- \u00a0]grader(s?)\b/g, (m) => {
+      if (inNamedGroup(ctx, m)) return null;
       const forms = GRADE[m[1].toLowerCase()];
       const word = forms[m[2] ? 1 : 0];
       return changed(m.index, m[0], ctx.isSentenceStart(m.index) ? capitalize(word) : word);
     });
     const capitalized = regexHits(ctx, /\b(Freshman|Freshmen|Sophomores?|Juniors?|Seniors?)\b/g, (m) => {
-      if (ctx.isSentenceStart(m.index)) return null;
+      if (ctx.isSentenceStart(m.index) || inNamedGroup(ctx, m)) return null;
       if (CLASS_YEAR_KEEP.test(ctx.text.slice(m.index + m[0].length, m.index + m[0].length + 24))) return null;
       return changed(m.index, m[0], m[0].toLowerCase());
     });

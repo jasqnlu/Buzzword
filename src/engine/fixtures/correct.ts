@@ -85,4 +85,6 @@ export const CORRECT_SENTENCES = [
   "The game is next Tuesday, Dec. 8.",
   "Every Friday, Dec. 4 included, is busy.",
   "They sang the #1 songs.",
+  "She joined the Junior League.",
+  "He went to the Teacher Maya Brooks Center.",
 ];
