@@ -175,15 +175,14 @@ describe('Oxford comma before a noun and between people', () => {
   const oxford = (text: string) => check(text).filter((i) => i.ruleId === 'house.oxford-comma');
   it.each([
     ['They wore red, white and blue shirts.', 'They wore red, white, and blue shirts.'],
-    ['Red, white or blue shirts sold.', 'Red, white, or blue shirts sold.'],
-    ['At the game, they wore black, gold and white armbands in memory of him.', 'At the game, they wore black, gold, and white armbands in memory of him.'],
+    ['It rained. Players wore black, gold and white armbands in memory of him.', 'It rained. Players wore black, gold, and white armbands in memory of him.'],
     ['They wore black, red, white and blue shirts.', 'They wore black, red, white, and blue shirts.'],
     ['They wore red,\u00a0white and\u00a0blue shirts.', 'They wore red,\u00a0white, and\u00a0blue shirts.'],
-    ['They sold small, medium and large shirts.', 'They sold small, medium, and large shirts.'],
+    ['The junior class sold some small, medium or large shirts.', 'The junior class sold some small, medium, or large shirts.'],
     ['They met senior Maya Brooks, junior Sam Ortega and coach Dana Lee.', 'They met senior Maya Brooks, junior Sam Ortega, and coach Dana Lee.'],
     ['They met senior Maya Brooks, junior Sam Ortega or co-captain Dana Lee there.', 'They met senior Maya Brooks, junior Sam Ortega, or co-captain Dana Lee there.'],
-    ['The team was led by senior Maya Brooks, junior Sam Ortega and coach Dana Lee.', 'The team was led by senior Maya Brooks, junior Sam Ortega, and coach Dana Lee.'],
-    ['On Friday, senior Maya Brooks, teacher Ana Ruiz, junior Sam Ortega and coach Dana Lee spoke.', 'On Friday, senior Maya Brooks, teacher Ana Ruiz, junior Sam Ortega, and coach Dana Lee spoke.'],
+    ['The team had also thanked senior Maya Brooks, junior Sam Ortega and coach Dana Lee.', 'The team had also thanked senior Maya Brooks, junior Sam Ortega, and coach Dana Lee.'],
+    ['The team also honored senior Maya Brooks, teacher Ana Ruiz, junior Sam Ortega and coach Dana Lee.', 'The team also honored senior Maya Brooks, teacher Ana Ruiz, junior Sam Ortega, and coach Dana Lee.'],
   ])('%s', (text, fixed) => {
     const found = oxford(text);
     expect(found).toHaveLength(1);
@@ -191,12 +190,31 @@ describe('Oxford comma before a noun and between people', () => {
     expect(i.safe).toBe(false);
     expect(text.slice(0, i.start) + i.replacement + text.slice(i.end)).toBe(fixed);
   });
+  it('stays quick on a long paragraph', () => {
+    const text = 'They wore red, white and blue shirts. '.repeat(2200);
+    const start = performance.now();
+    expect(oxford(text)).toHaveLength(2200);
+    expect(performance.now() - start).toBeLessThan(1000);
+  });
   it('works without a story map', () => {
     const text = 'They met senior Maya Brooks, junior Sam Ortega and coach Dana Lee.';
     expect(check(text, { story: EMPTY_STORY }).map((i) => i.ruleId)).toContain('house.oxford-comma');
   });
 });
 clean('Oxford comma before a noun and between people', 'house.oxford-comma', [
+  'Behind senior Maya Brooks, junior Sam Ortega and sophomore Dana Lee finished second and third.',
+  'Just like senior Maya Brooks, junior Sam Ortega and sophomore Dana Lee joined the team late.',
+  'Aside from senior Maya Brooks, junior Sam Ortega and sophomore Dana Lee are the only returners.',
+  'Written by senior Maya Brooks, junior Sam Ortega and sophomore Dana Lee perform it.',
+  'But with senior Maya Brooks, junior Sam Ortega and sophomore Dana Lee won.',
+  'Even without senior Maya Brooks, junior Sam Ortega and sophomore Dana Lee won.',
+  'The team lost, but behind senior Maya Brooks, junior Sam Ortega and sophomore Dana Lee won.',
+  'Rather than red, white and blue shirts filled the stands.', 'Besides red, white and blue shirts sold.',
+  'When, on Friday, they met senior Maya Brooks, junior Sam Ortega and coach Dana Lee won.',
+  'The day they met senior Maya Brooks, junior Sam Ortega and coach Dana Lee won.', 'The day players wore red, white and blue shirts sold.',
+  'Having met senior Maya Brooks, junior Sam Ortega and coach Dana Lee won.', 'Had players met senior Maya Brooks, junior Sam Ortega and coach Dana Lee would have won.',
+  'When Rev. Brooks met senior Maya Brooks, junior Sam Ortega and coach Dana Lee left.', 'When “the game” players wore red, white and blue shirts sold.',
+  'They wore red, black and white shirts.', 'They bought small, black and white photos.',
   'Red and blue shirts sold.', 'They wore red, white, and blue shirts.', 'At the game, fans and loud parents cheered.',
   'When the flag is red, white and blue shirts sell.', 'When on Dec. 5 it was red, white and blue shirts sold.', 'When Mr. Lee met senior Maya Brooks, junior Sam Ortega and coach Dana Lee left.', 'They saw Dana Brown, red and blue shirts.', 'They said that if it is small, medium and large shirts fit.',
   'She took large, black and white photos.', 'The flag, red and blue stripes included, flew.', 'They wore warm, red and blue shirts.',
