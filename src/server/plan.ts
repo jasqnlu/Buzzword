@@ -2,9 +2,10 @@
 // sidebar flags, and what happened to earlier suggestions. No Apps Script calls.
 
 import { check } from '../engine/engine';
+import { buildStoryMap, EMPTY_STORY } from '../engine/story';
 import type { Settings } from '../engine/types';
 import { toCard, type CardIssue, type CheckMode, type CheckResult } from '../shared/types';
-import { countWords, flattenDocument, type DocsDocument } from './flatten';
+import { countWords, flattenDocument, type DocsDocument, type FlatText } from './flatten';
 
 /** What Buzzword remembers per document (stored in document properties). */
 export interface DocStore {
@@ -40,7 +41,7 @@ export function planCheck(
   opts: { mode: CheckMode; range?: { startIndex: number; endIndex: number }; settings: Settings; store: DocStore },
 ): CheckPlan {
   const flat = flattenDocument(doc, { mode: opts.mode, range: opts.range });
-  const issues = check(flat.text, { settings: opts.settings });
+  const issues = check(flat.text, { settings: opts.settings, ...storyOptions(doc, flat, opts.mode) });
   const cards = issues.map((issue) => {
     const pos = flat.toDoc(issue.start, issue.end);
     // A fix that crosses a paragraph break or a pending suggestion can't be suggested safely.
@@ -87,6 +88,21 @@ export function planCheck(
     requests, owners, toSuggest, flags, store, resolved, pendingEarlier,
     foundTemplate: flat.foundTemplate, wordCount: countWords(flat.text),
   };
+}
+
+/** A selection reads names from the whole story; if it can't be placed in the story, name rules stay off. */
+function storyOptions(doc: DocsDocument, flat: FlatText, mode: CheckMode) {
+  if (mode !== 'selection') return {};
+  const off = { story: EMPTY_STORY, names: false };
+  const first = flat.segments[0];
+  if (!first) return off;
+  const whole = flattenDocument(doc, { mode: 'story' }); // only its text and segments are used
+  const seg = whole.segments.find((s) => first.docStart >= s.docStart && first.docStart < s.docStart + s.length);
+  if (!seg) return off;
+  // The selection may begin with a gap, so step back by where its first segment starts.
+  const offset = seg.textStart + (first.docStart - seg.docStart) - first.textStart;
+  if (offset < 0 || whole.text.slice(offset, offset + flat.text.length) !== flat.text) return off;
+  return { story: buildStoryMap(whole.text), storyOffset: offset };
 }
 
 /**
