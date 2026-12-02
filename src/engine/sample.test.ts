@@ -19,7 +19,7 @@ it('sample draft: shows a spread of rules', () => {
     'house.says | says -> said',
     'ap.state-not-needed | , Calif -> ',
     'house.school-name | Burlingame High School -> Burlingame',
-    'house.said-order |  said senior Maya Brooks ->  senior Maya Brooks said',
+    'house.said-order |  said senior Maya Brooks -> (flag)',
     'house.more-than | over  -> more than ',
     'house.website | web site -> website',
   ]);
