@@ -20,7 +20,7 @@ When you click **Check whole story** or **Check selection**, Buzzword reads the 
 Buzzword saves these in your browser's extension storage:
 
 - Your Buzzword settings.
-- For each document you check: the document's ID, the IDs of suggestions Buzzword made, and short **hashes** of the flags you rejected or ignored, so they aren't suggested again. A hash isn’t your text, but someone with access to this computer’s saved data could test a guess against a short one.
+- For each document you check: the document's ID, the IDs of suggestions Buzzword made, and short **hashes** of the flags you rejected or ignored, so they aren't suggested again. A hash isn't your text, but someone with access to this computer's saved data could test a guess against a short one.
 - Counts of how many suggestions were accepted or rejected for each rule.
 - Your **Hive** progress: how full each rule's cell is, your streak, your honey score, your best Deadline score, how you set up your last game, whether sound is on, and which rules came up in your checks (rule names and counts only, never your text). It's kept in Chrome's extension storage. If Chrome sync is on, Chrome copies it to your own Google account so it follows you to your other computers. No one else can see it: there are no leaderboards and nothing is sent to a server.
 
