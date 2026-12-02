@@ -60,14 +60,14 @@ const GOING_ON = /(?<![\p{L}’'-])(an? [a-z’'-]+(?: [a-z’'-]+)?|[A-Za-z’'
 
 /** Do the three items have one clear shape, so the first comma can't end an introduction? */
 function sameShape(first: string, middle: string, last: string, afterOf: boolean): boolean {
-  const items = [first, middle, last];
-  const one = items.every((w) => !w.includes(' '));
-  if (/^an? /.test(first) && /^an? /.test(middle) && /^an? /.test(last)) return true;
-  if (items.some((w) => /^(?:an?|the) /.test(w) || w.includes(' ')) && !(one || (/^an? |^the /.test(last) && !first.includes(' ') && !middle.includes(' ')))) return false;
-  const plain = [first, middle].concat(last.includes(' ') ? [] : [last]);
-  if (plain.every((w) => PLURAL_WORD.test(w) && !NOT_PLURAL.test(w))) return true;
-  if (one && items.every((w) => /^[a-z’'-]{2,}ed$/i.test(w))) return true;
-  return one && afterOf;
+  const withA = (w: string) => /^an? /.test(w);
+  if (withA(first) && withA(middle) && withA(last)) return true; // a pizza lunch, a movie day and a trophy
+  if (first.includes(' ') || middle.includes(' ')) return false;
+  const plural = (w: string) => PLURAL_WORD.test(w) && !NOT_PLURAL.test(w);
+  if (plural(first) && plural(middle) && (last.includes(' ') || plural(last))) return true; // scenes, songs and a short film
+  if (last.includes(' ')) return false;
+  if ([first, middle, last].every((w) => /^[a-z’'-]{2,}ed$/i.test(w))) return true; // sorted, boxed and delivered
+  return afterOf; // racks of denim, flannel and corduroy
 }
 
 /** Three or more of one kind: the earlier items, then the one before and or or. */
