@@ -74,6 +74,8 @@ export const GUIDE_RULES: Rule[] = [
   card('ap.scores', 'Sports', 'Scores use a hyphen', 'Write scores as figures with a hyphen.', 'Write won 28-14, not won 28 to 14. Votes do use to: 12 to 9.', 'apply', [
     // A score ends the phrase; "won 10 to 12 games" counts something.
     [/(?<=\b(?:won|lost|fell|winning|losing|victory|defeat|score (?:was|of)|(?:beat|defeated)(?: the)?(?: [A-Z][a-z]+){1,4}|(?:won|lost) the (?:game|match)) )(\d{1,3}) to (\d{1,3})\b(?=[.,;:”")]|$| (?:on|at|against|over|in|and|to|Mon|Tues|Wednes|Thurs|Fri|Satur|Sun))/gm, (m) => `${m[1]}-${m[2]}`],
+    // "a 3 to 0 win," but not "a 4 to 1 vote."
+    [/(?<=\b(?:a|an|the) )(\d{1,3}) to (\d{1,3})(?= (?:win|loss|victory|defeat|lead|deficit|shutout|upset|comeback)\b)/g, (m) => `${m[1]}-${m[2]}`],
   ]),
   card('ap.rank', 'Numbers', 'Rankings use No.', 'Write rankings as No. and a figure.', 'Write the No. 1 team, not the number one team or the #1 team.', 'apply', [
     [/\bnumber[- ](one|two|three|four|five|six|seven|eight|nine)(?= (?:ranked|team|seed|player|school|song|choice|priority|reason|spot|goal)s?\b)|(?<=\branked )number (one|two|three|four|five|six|seven|eight|nine)\b/g, (m) => `No. ${NUM[m[1] ?? m[2]]}`],

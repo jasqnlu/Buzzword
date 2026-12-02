@@ -48,6 +48,8 @@ const FLAGS: Array<[string, string, string | null]> = [
   ['ap.yardage', 'He kicked a nine-yard field goal.', '9-yard'],
   ['ap.scores', 'They beat Half Moon Bay 28 to 14.', '28-14'],
   ['ap.scores', 'Burlingame fell 28 to 14 on Friday.', '28-14'],
+  ['ap.scores', 'The team opened with a 3 to 0 win over Carlmont.', '3-0'],
+  ['ap.scores', 'They held a 14 to 7 lead at halftime.', '14-7'],
   ['ap.rank', 'She is ranked number one.', 'No. 1'],
   ['ap.rank', 'It is the #1 goal.', 'No. 1'],
   ['ap.no-en-dash', 'They won 28 – 14.', '-'],
@@ -129,6 +131,7 @@ const FINE = [
   'She works for Acme Inc.', 'The city of Burlingame agreed.', 'They watched “The City of Angels.”', 'The City of Burlingame Parks Department met.', 'Redwood City won.', 'The [draft] is due.',
   'She is entitled to a break.', 'She wrote a book titled “Home.”', 'He sat among friends.', '“He sat amongst friends,” Lee said.',
   'They built a 6-foot wall.', 'He is 6 feet tall.', 'They ran a 3-mile race.', 'It is a 6 foot and 2 inch board.', 'A small-business owner spoke.', 'It seemed un-American to Lee.', 'It used an anti-inflation plan.',
+  'The board voted 4 to 1 for the plan.', 'It passed on a 4 to 1 vote.', 'Kids ages 5 to 12 can join.', 'It was a 10 to 15 minute walk.',
   'It is a sub-subparagraph.', 'They cooperate.', 'It is an easily remembered rule.', 'The problem 5 - 3 was easy.', 'She is 5 years old.',
 ];
 
