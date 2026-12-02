@@ -316,7 +316,9 @@ describe('class years and job titles near names', () => {
   ])('%s: %s', (id, text, replacement) => {
     const found = check(text).filter((i) => i.ruleId === id);
     expect(found).toHaveLength(1);
-    expect(found[0]).toMatchObject({ safe: false, replacement });
+    // A capitalized class year is a question; a job title keeps its fix.
+    if (id === 'house.grade-names') expect(found[0]).toMatchObject({ safe: false, replacement: null, hint: expect.stringContaining(`If not, use “${replacement}.”`) });
+    else expect(found[0]).toMatchObject({ safe: false, replacement });
   });
   it.each([
     ['house.grade-names', 'She went to the Junior Spring Festival.'],
@@ -390,6 +392,22 @@ fixes('numbers and dates', [
   ['The game ended.  Then we left.', 'The game ended. Then we left.'],
 ]);
 clean('over without a number', 'house.more-than', ['They won 3-2 over Aragon.', 'The ball flew over the fence.']);
+describe('alerts that ask instead of fixing', () => {
+  it.each([
+    ['house.more-than', 'The team won over 20 games.', 'over 20', 'Is 20 an amount here? If so, use “more than” instead of “over.”'],
+    ['house.more-than', 'Marcus shoots over two defenders.', 'over two', 'Is two an amount here? If so, use “more than” instead of “over.”'],
+    ['house.more-than', 'Over $1,200 was raised.', 'Over $1,200', 'Is $1,200 an amount here? If so, use “More than” instead of “Over.”'],
+    ['house.says', '“It’s a big deal,” Brooks says.', 'says', 'Is the whole story told in present tense? If not, use “said.”'],
+    ['house.grade-names', 'The award went to Junior Sam Ortega.', 'Junior', 'Is “Junior” part of a title or a group’s name here, like Junior Class President or the Junior League? If not, use “junior.”'],
+  ])('%s: %s', (id, text, original, hint) => {
+    const found = check(text).filter((i) => i.ruleId === id);
+    expect(found).toHaveLength(1);
+    expect(found[0]).toMatchObject({ safe: false, replacement: null, original, hint });
+  });
+  it('keeps the fix for a numbered class year', () => {
+    expect(check('The 10th graders won.').find((i) => i.ruleId === 'house.grade-names')).toMatchObject({ replacement: 'sophomores' });
+  });
+});
 flags('numeral starts a sentence', 'house.numeral-start', ['The vote was close. 30 teachers went.']);
 clean('year may start a sentence', 'house.numeral-start', ['2001 was the year it changed.', 'The 27th Annual CSM Jazz Festival is here.']);
 flags('exclamation', 'house.exclamation', ['We won the title!']);
@@ -411,7 +429,6 @@ describe('alerts with a likely fix', () => {
   ['He moved to Chicago, Ill., in June.', 'He moved to Chicago in June.'],
   ['They flew to Seattle, Washington.', 'They flew to Seattle.'],
   ['They moved to St. Louis, Mo., in May.', 'They moved to St. Louis in May.'],
-  ['The award went to Junior Sam Ortega.', 'The award went to junior Sam Ortega.'],
   ['The assistant principal spoke.', 'The vice principal spoke.'],
   ['The J.V. team won.', 'The JV team won.'],
   ['She made the Varsity team.', 'She made the varsity team.'],
@@ -420,7 +437,6 @@ describe('alerts with a likely fix', () => {
   ['The girls soccer team won.', 'The women’s soccer team won.'],
   ['The boys basketball team lost.', 'The men’s basketball team lost.'],
   ['“It was uh really fun,” Brooks said.', '“It was really fun,” Brooks said.'],
-  ['The team won over 20 games.', 'The team won more than 20 games.'],
   ])('%s', (input, expected) => {
     expect(fixAll(input)).toBe(input);
     const issues = check(input).filter((i) => i.replacement !== null);

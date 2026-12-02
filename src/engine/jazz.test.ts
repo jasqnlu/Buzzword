@@ -10,7 +10,7 @@ it('jazz draft: finds the real issues and nothing else', () => {
     'ap.time-no-ampm | 8:30 -> (flag)',
     'ap.times | 6pm. -> 6 p.m.',
     'house.group-it | their -> its',
-    'house.more-than | over  -> more than ',
+    'house.more-than | over two -> (flag)',
     'house.full-name-first | Brooks -> (flag)',
     'ap.ellipsis | … ->  ... ',
     'ap.job-titles | Host -> host',

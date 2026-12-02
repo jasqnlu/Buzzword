@@ -10,17 +10,17 @@ it('sample draft: shows a spread of rules', () => {
   expect(found).toEqual([
     'house.room-number | Room 112 -> (flag)',
     'ap.date-ordinal | Nov. 15th -> Nov. 15',
-    'house.more-than | Over  -> More than ',
+    'house.more-than | Over 30 -> (flag)',
     'ap.times | 6:00 pm -> 6 p.m.',
     'house.noon-midnight | 12 p.m. -> noon.',
     'house.fillers | , um,  ->  ',
-    'house.grade-names | Junior -> junior',
+    'house.grade-names | Junior -> (flag)',
     'house.honorifics | Mr. Theo -> (flag)',
-    'house.says | says -> said',
+    'house.says | says -> (flag)',
     'ap.state-not-needed | , Calif -> ',
     'house.school-name | Burlingame High School -> Burlingame',
     'house.said-order |  said senior Maya Brooks ->  senior Maya Brooks said',
-    'house.more-than | over  -> more than ',
+    'house.more-than | over $1,200 -> (flag)',
     'house.website | web site -> website',
   ]);
 });

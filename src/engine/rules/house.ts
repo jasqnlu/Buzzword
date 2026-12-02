@@ -48,7 +48,8 @@ export const houseGrades: Rule = {
       if (ctx.isSentenceStart(m.index) || inNamedGroup(ctx, m)) return null;
       if (CLASS_YEAR_KEEP.test(ctx.text.slice(m.index + m[0].length, m.index + m[0].length + 24))) return null;
       if (startsGroupName(ctx, m.index + m[0].length)) return null;
-      return changed(m.index, m[0], m[0].toLowerCase());
+      // A question, not a fix: a capitalized class year may start a title or a group's name.
+      return { start: m.index, end: m.index + m[0].length, hint: `Is “${m[0]}” part of a title or a group’s name here, like Junior Class President or the Junior League? If not, use “${m[0].toLowerCase()}.”` };
     });
     return [...numbered, ...capitalized];
   },
@@ -221,10 +222,11 @@ export const houseRecords: Rule = {
 const SAID_VERBS = 'explained|retorted|replied|blurted|noted|confirmed|smiled|lamented|stated|exclaimed|commented|remarked|shared|mentioned|answered|responded|claimed|admitted|laughed|joked|insisted|expressed|elaborated|recalled|emphasized|announced|chuckled|giggled|sighed';
 
 const saysInfo = {
-  id: 'house.says', pack: 'house' as const, category: 'Quotes' as const, title: '“Said,” not “says”',
+  id: 'house.says', pack: 'house' as const, category: 'Quotes' as const, title: '“Said” or “says”?',
   safe: false, inQuotes: 'skip' as const,
-  reason: 'News stories use said. Says is only for present-tense features.',
-  why: 'Most stories are in past tense: “It was close,” Brooks said. Keep says only if the whole piece is a present-tense feature.',
+  reason: 'Use said unless the whole story is a present-tense feature.',
+  why: 'Present tense fits a feature about what happens now: Every Wednesday the courtyard turns into a store, and Rivers says … ' +
+    'News, recaps and anything that already happened use said: “It was close,” Brooks said. Pick one and use it all the way through.',
 };
 
 export const houseSaidVerbs: Rule = {
@@ -241,7 +243,7 @@ export const houseSaidVerbs: Rule = {
     const presentTense = (story.match(/\bsays\b/g) ?? []).length >= 2 && !/\bsaid\b/.test(story);
     const toHit = (m: RegExpExecArray, verb: string) => {
       const start = m.index + m[0].length - verb.length;
-      if (verb === 'says') return presentTense ? null : { start, end: start + verb.length, replacement: 'said', ruleId: saysInfo.id };
+      if (verb === 'says') return presentTense ? null : { start, end: start + verb.length, ruleId: saysInfo.id, hint: 'Is the whole story told in present tense? If not, use “said.”' };
       return { start, end: start + verb.length, replacement: 'said' };
     };
     return [
@@ -332,13 +334,15 @@ export const houseStutter: Rule = {
 // ---------------------------------------------------------------------------
 
 export const houseMoreThan: Rule = {
-  id: 'house.more-than', pack: 'house', category: 'Numbers', title: '“More than” with numbers',
+  id: 'house.more-than', pack: 'house', category: 'Numbers', title: '“More than” or “over”?',
   safe: false, inQuotes: 'skip',
-  reason: 'Use more than, not over, with numbers.',
-  why: 'Write the team won more than 20 games. Over is for places: the ball flew over the fence.',
+  reason: 'Use more than when over means an amount.',
+  why: 'An amount is how many or how much: more than 20 games, more than $1,200. ' +
+    'Keep over for places and movement: the ball flew over the fence, she shot over two defenders.',
   find(ctx) {
-    return regexHits(ctx, /\b([Oo])ver[ \u00a0]+(?=\$?\d|(?:two|three|four|five|six|seven|eight|nine|ten|a dozen|a hundred|a thousand)\b)(?!\d+[-–]\d)/g, (m) =>
-      hit(m, { replacement: `${m[1] === 'O' ? 'M' : 'm'}ore than ` }));
+    // A question, not a fix: "over two defenders" is a place, not an amount.
+    return regexHits(ctx, /\b([Oo])ver[ \u00a0]+(\$?[\d,.]+|two|three|four|five|six|seven|eight|nine|ten|a dozen|a hundred|a thousand)\b(?![-–]\d)/g, (m) =>
+      hit(m, { hint: `Is ${m[2]} an amount here? If so, use “${m[1] === 'O' ? 'More' : 'more'} than” instead of “${m[1]}ver.”` }));
   },
 };
 
