@@ -173,6 +173,35 @@ clean('Oxford comma', 'house.oxford-comma', [
   'The flag is red, white, and blue.', 'After practice, players and coaches left.', 'However, players and coaches left.', 'On Friday, Brooks and Moreno.', 'Today, Brooks and Moreno.',
   'Maya Brooks, freshman and captain, spoke.', 'He left, smiling and waving.', 'The band, which sang and danced.', 'She likes pens and paper.', 'They visited Reno, Nevada and Boise.', 'Honestly, players and coaches.',
 ]);
+describe('Oxford comma in a list that keeps going', () => {
+  const oxford = (text: string) => check(text).filter((i) => i.ruleId === 'house.oxford-comma');
+  it.each([
+    ['Volunteers sorted, boxed and delivered the cans to three pantries.', 'Volunteers sorted, boxed, and delivered the cans to three pantries.'],
+    ['Now he washes, tags and hangs about 80 pieces a week.', 'Now he washes, tags, and hangs about 80 pieces a week.'],
+    ['Pouches, lockers and lectures cannot replace trust.', 'Pouches, lockers, and lectures cannot replace trust.'],
+    ['The program includes scenes, songs and a short film made by students.', 'The program includes scenes, songs, and a short film made by students.'],
+    ['The winning class will get a pizza lunch, a movie day and a trophy made from a soup can.', 'The winning class will get a pizza lunch, a movie day, and a trophy made from a soup can.'],
+    ['Racks of denim, flannel and corduroy line the fence.', 'Racks of denim, flannel, and corduroy line the fence.'],
+    ['Lee sings, dances and acts in the play.', 'Lee sings, dances, and acts in the play.'],
+  ])('%s', (text, fixed) => {
+    const found = oxford(text);
+    expect(found).toHaveLength(1);
+    const [i] = found;
+    expect(i.safe).toBe(false);
+    expect(text.slice(0, i.start) + i.replacement + text.slice(i.end)).toBe(fixed);
+  });
+});
+clean('Oxford comma in a list that keeps going', 'house.oxford-comma', [
+  'Sometimes, players and coaches stay late.', 'Besides, fans and players stayed.', 'Asked about the rules, students and teachers disagreed.',
+  'Given the rules, students and teachers agreed.', 'Across the bay, schools and districts closed.', 'Unless it rains, fans and players will stay.',
+  'Two years ago, students and teachers walked out.', 'Since it opened, students and teachers have used it.', 'Where the field floods, coaches and players wait.',
+  'Inside the gyms, fans and players cheered.', 'After the games, fans and players cheered.', 'Even so, fans and players stayed.',
+  'For the seniors, teachers and parents planned a party.', 'Of the 40 runners, girls and boys ran together.', 'The bell rang, students and teachers left.',
+  'Students who finished, parents and teachers ate lunch.', 'With the goals, Lee and Ruiz celebrated.', 'At the end of the games, fans and players cheered.',
+  'He left early, and fans and players stayed.', 'Racks of denim, which sells fast, and corduroy line the fence.',
+  'In time, a junior and a senior will lead the club.', 'Most of the time, students and teachers agree.',
+  'Thanks to donations, students and teachers got laptops.', 'Days after the games, fans and players rested.', 'Minutes into the games, fans and players left.',
+]);
 describe('Oxford comma before a noun and between people', () => {
   const oxford = (text: string) => check(text).filter((i) => i.ruleId === 'house.oxford-comma');
   it.each([

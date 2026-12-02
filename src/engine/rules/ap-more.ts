@@ -51,6 +51,25 @@ const NOT_A_LIST = new Set(('however though too then instead again meanwhile als
 // A sentence that opens with one of these has a comma after its introduction: "After practice, players and coaches left."
 const INTRO = /^(?:after|before|during|in|on|at|for|with|without|when|while|as|if|since|because|although|though|once|until|by|from|despite|like|unlike|this|last|next|today|tonight|yesterday|tomorrow|now|then|here|there|first|second|finally|instead|meanwhile|also|yes|no|still|however|[a-z]+ly|to|under|over|through|throughout|along|among|between|every|each|one|following|according)$/i;
 
+// More words that end an introduction, and openings like "Asked about it," or "Given the rules,".
+const MORE_INTRO = /^(?:sometimes|besides|afterwards|nevertheless|regardless|perhaps|always|nowadays|unless|whereas|whether|where|wherever|whenever|so|but|and|or|yet|even|just|only|not|of|across|around|beyond|near|inside|outside|behind|beside|toward|towards|against|within|upon|into|onto|past|above|below|beneath|amid|except|including|up|down|out|off|back|away|ahead|most|some|many|two|three|four|five|six|seven|eight|nine|ten|thanks|seconds|minutes|hours|days|weeks|months|years|moments|decades|given|known|shown|taken|seen|written|chosen|born|[a-z]+ed|[a-z]+ing)$/i;
+const PLURAL_WORD = /^[a-z’'-]{2,}(?<![siu’'])s$/i;
+const NOT_PLURAL = /^(?:has|was|does|is|his|its|us|yes|this|thus|always|news|series|means|whereas|perhaps|sometimes|besides)$/i;
+// "sorted, boxed and delivered the cans," "washes, tags and hangs about," "a pizza lunch, a movie day and a trophy made."
+const GOING_ON = /(?<![\p{L}’'-])(an? [a-z’'-]+(?: [a-z’'-]+)?|[A-Za-z’'-]+), (an? [a-z’'-]+(?: [a-z’'-]+)?|[a-z’'-]+) (?:and|or) ((?:an? |the )?[a-z’'-]+)(?= [a-z0-9])/gu;
+
+/** Do the three items have one clear shape, so the first comma can't end an introduction? */
+function sameShape(first: string, middle: string, last: string, afterOf: boolean): boolean {
+  const items = [first, middle, last];
+  const one = items.every((w) => !w.includes(' '));
+  if (/^an? /.test(first) && /^an? /.test(middle) && /^an? /.test(last)) return true;
+  if (items.some((w) => /^(?:an?|the) /.test(w) || w.includes(' ')) && !(one || (/^an? |^the /.test(last) && !first.includes(' ') && !middle.includes(' ')))) return false;
+  const plain = [first, middle].concat(last.includes(' ') ? [] : [last]);
+  if (plain.every((w) => PLURAL_WORD.test(w) && !NOT_PLURAL.test(w))) return true;
+  if (one && items.every((w) => /^[a-z’'-]{2,}ed$/i.test(w))) return true;
+  return one && afterOf;
+}
+
 /** Three or more of one kind: the earlier items, then the one before and or or. */
 const listOf = (item: string, after: string) =>
   new RegExp(`(?<![\\p{L}\\p{N}’'-])((?:${item},[ \\u00a0]){1,10}?)(${item})(?=[ \\u00a0](?:and|or)[ \\u00a0]${item}${after})(?<!black(?=[ \\u00a0]and[ \\u00a0]white))`, 'gu');
@@ -106,7 +125,24 @@ export const houseOxfordComma: Rule = {
       if (/^(?:which|who|whose|where|when|but|so|not|he|she|they|it|we|you)$/i.test(word)) return null;
       return { start: m.index, end: m.index + m[0].length, replacement: `${middle},` };
     });
-    return [...sure, ...ends];
+    const going = regexHits(ctx, GOING_ON, (m) => {
+      const [, first, middle, last] = m;
+      const sentence = ctx.text.slice(0, m.index).split(/[.!?]\s+|\n|[“"”]/).pop()!;
+      if (sentence.includes(',') || /[;:—]/.test(sentence)) return null;
+      const opening = (sentence.trim().split(/\s+/)[0] || first.split(' ')[0]).replace(/,$/, '');
+      const opensWithFirst = sentence.trim() === '';
+      // "Now he washes, tags and hangs": an adverb, then a subject, isn't an introduction.
+      const subjectNext = /^\S+\s+(?:he|she|they|we|i|you)\s/i.test(sentence.trim() + ' ') && /^(?:now|then|today|tonight|yesterday|tomorrow|still|also|[a-z]+ly)$/i.test(opening);
+      if (!opensWithFirst && !subjectNext && (INTRO.test(opening) || MORE_INTRO.test(opening))) return null;
+      if (opensWithFirst && (INTRO.test(first) || MORE_INTRO.test(first) || /[A-Z]/.test(middle + last))) return null;
+      if (!opensWithFirst && /[A-Z]/.test(first)) return null;
+      const bare = (w: string) => w.replace(/^(?:an?|the) /, '').split(' ')[0].toLowerCase();
+      if ([first, middle, last].some((w) => NOT_A_LIST.has(bare(w))) || /^(?:which|who|whose|where|when|but|so|not|he|she|they|it|we|you|i)$/.test(bare(middle))) return null;
+      if (!sameShape(first, middle, last, /\bof $/.test(sentence))) return null;
+      const start = m.index + first.length + 2;
+      return { start, end: start + middle.length, replacement: `${middle},` };
+    });
+    return [...sure, ...ends, ...going];
   },
 };
 
