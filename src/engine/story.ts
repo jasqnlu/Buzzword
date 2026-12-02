@@ -4,7 +4,7 @@
 import { inTitle } from './certainty';
 import {
   AGE_OR_YEAR, ARTICLE, BEFORE_SCORE, BYLINE, CALENDAR, CAPTION, CREDIT_INSIDE, GROUP_LAST, MONTH_NAME, NAME_AFTER_SUFFIX, NEXT_SCORE, NOT_FIRST_NAME, NOT_LAST_NAME, PARTICLES,
-  PREPOSITION, SAID, SAID_OTHER, STARTERS, SUFFIX, SURNAMES, THING_AFTER, TITLE_PART, isRole, roleName, saidBy,
+  PREPOSITION, SAID, SAID_OTHER, SPEECH_AFTER, STARTERS, SUFFIX, SURNAMES, THING_AFTER, TITLE_PART, isRole, roleName, saidBy,
 } from './story-words';
 import { textHelpers } from './text';
 
@@ -181,6 +181,12 @@ export function buildStoryMap(text: string): StoryMap {
     const surname = !!roleBefore(c.core) && !tokens[c.core - 1].cap && SURNAMES.has(tokens[c.to].word);
     return couldBePerson(tokens.slice(c.core, c.to + 1), surname);
   };
+  /** “…,” said sophomore Eli O’Hara, or “…,” director Grant Ito explained. */
+  const speaksAfterQuote = (start: number, after: string): boolean => {
+    const lead = text.slice(Math.max(0, start - 60), start);
+    if (/[”"][ \u00a0](?:said|says)[ \u00a0](?:\p{Ll}[\p{Ll}’'-]*[ \u00a0]){0,3}$/u.test(lead)) return true;
+    return /[,?!—–-][”"][ \u00a0](?:\p{Ll}[\p{Ll}’'-]*[ \u00a0]){0,3}$/u.test(lead) && SPEECH_AFTER.test(after);
+  };
   /** The kinds of person evidence at one place. A person needs two different kinds. */
   const evidence = (c: Candidate): string[] => {
     if (!canBe(c)) return [];
@@ -195,7 +201,7 @@ export function buildStoryMap(text: string): StoryMap {
       const score = /\d/.test(aside) && (BEFORE_SCORE.test(sentenceBefore(c.start)) || NEXT_SCORE.test(rest));
       const said = !possessive && (SAID.test(rest) || (aside !== '' && SAID.test(rest.replace(/^,/, '')) && !SAID_OTHER.test(rest)));
       if (aside && !possessive && !score) kinds.push('aside');
-      if (said || /[”"][ \u00a0](?:said|says)[ \u00a0]$/.test(text.slice(Math.max(0, c.start - 7), c.start))) kinds.push('said');
+      if (said || speaksAfterQuote(c.start, after)) kinds.push('said');
     }
     return kinds;
   };
@@ -264,7 +270,8 @@ export function buildStoryMap(text: string): StoryMap {
     if (!alone) continue;
     const found = uses(key);
     const mid = found.some((a) => !a.sentence && !a.headline);
-    for (const a of found) if (!a.sentence || mid) person.mentions.push(mention(a.start, a.end, 'last'));
+    // "Young said" can only be a name, even when Young starts the sentence.
+    for (const a of found) if (!a.sentence || mid || a.said) person.mentions.push(mention(a.start, a.end, 'last'));
     person.mentions.sort((a, b) => a.start - b.start);
   }
   named.sort((a, b) => a.start - b.start);

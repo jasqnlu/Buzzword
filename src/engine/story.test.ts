@@ -108,7 +108,8 @@ describe('mentions', () => {
   it('treats De la Cruz at a sentence start as the same last name', () => {
     expect(mentions('We met senior Ana de la Cruz, 17. De la Cruz said hi. We like de la Cruz. They saw Cruz.'))
       .toEqual(['full: Ana de la Cruz', 'last: De la Cruz', 'last: de la Cruz']);
-    expect(mentions('We met senior Ana de la Cruz, 17. De la Cruz said hi.')).toEqual(['full: Ana de la Cruz']);
+    expect(mentions('We met senior Ana de la Cruz, 17. De la Cruz said hi.')).toEqual(['full: Ana de la Cruz', 'last: De la Cruz']);
+    expect(mentions('We met senior Ana de la Cruz, 17. De la Cruz won.')).toEqual(['full: Ana de la Cruz']);
   });
   it('keeps siblings but no bare last name', () => {
     const text = 'Senior Maya Brooks and junior Ana Brooks ran. “Great,” Brooks said.';
@@ -280,6 +281,20 @@ describe('clearly human', () => {
     ['Maya Brooks, 99, ran. They met Brooks.'],
     ['Maya Brooks ran. “Ok,” Brooks said. They like Brooks.'], // two mentions
   ])('finds the person in %s', (text) => expect(people(text)).toEqual(['Maya Brooks']));
+  it.each([
+    ['“It’s low pressure,” said sophomore Eli O’Hara. Eli O’Hara now goes twice a week.', 'Eli O’Hara'],
+    ['“It’s the biggest cast,” director Grant Ito explained. Grant Ito will bring the cake.', 'Grant Ito'],
+    ['“It’s the biggest cast,” drama teacher Grant Ito added. They thanked Ito.', 'Grant Ito'],
+  ])('hears a speaker after a quote in %s', (text, who) => expect(people(text)).toEqual([who]));
+  it('counts a sentence-start last name right before said, once the person is known', () => {
+    const text = 'The center opened Monday.\nYoung said the idea came from a survey.\n“We built it,” librarian Denise Young said.\nYoung hopes to add tutors.';
+    expect(mentions(text)).toEqual(['last: Young', 'full: Denise Young']);
+  });
+  it.each([
+    ['“It’s big,” the Drama Club explained. The Drama Club meets Monday.'],
+    ['Many love the junior Nora Wilde, said senior Ana Ruiz, and Wilde knows it.'],
+    ['“Fun,” said French teacher Ana Ruiz.'],
+  ])('still lists nobody in %s', (text) => expect(people(text)).toEqual([]));
   it('treats a byline as a headline', () => {
     const line = (first: string) => buildStoryMap(`${first}\nSenior Maya Brooks said no. They like Brooks.`).people[0].mentions[0].headline;
     expect(line('By Maya Brooks.')).toBe(true);
