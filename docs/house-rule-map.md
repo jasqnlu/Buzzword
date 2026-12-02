@@ -103,9 +103,11 @@ The spec's MVP is 10 AP rules. The guide adds about 18 safe rules that are cheap
 
 `src/engine/score.test.ts` checks 12 marked stories (6 held out) and compares Buzzword's alerts with the mistakes marked by hand. Fewer is better.
 
-| Set | Wrong alerts before | Wrong alerts now | Misses before | Misses now | Wrong suggestions |
-|---|---|---|---|---|---|
-| All 12 stories | 20 | 14 | 48 | 34 | 0 |
-| Held 6 | 11 | 9 | 26 | 18 | 0 |
+| Set | Wrong alerts: before, story map, now | Misses: before, story map, now | Wrong suggestions |
+|---|---|---|---|
+| All 12 stories | 20, 14, 3 | 48, 34, 22 | 0 |
+| Held 6 | 11, 9, 3 | 26, 18, 16 | 0 |
+
+The Dec. 1 fixes: class years that start a group's name (`the Junior Devils`), `says` in a present-tense feature, `a 3 to 0 win`, speakers after a quote (`director Grant Ito explained`), and Oxford commas in lists that keep going (`sorted, boxed and delivered the cans`). The Oxford change caught 6 of 8 practice misses but none of the 10 held ones, so it fits the practice stories better than real drafts.
 
 The stories were written by the builders, so real drafts may score differently. `house.family-first-name` caught none of its five marks: the marked names start sentences without “said,” or the story doesn’t clearly show two people. It does fire in clear cases, such as `“Great,” Ortega said` after both Ortegas are named.

@@ -34,10 +34,10 @@ describe('score', () => {
 });
 
 // BASELINE is the recorded "before" (2026-12-01, before the story map).
-// NOW is the measured count after the story map and name rules. Counts may go down, never up.
+// NOW is the measured count after the story map, the name rules and the Dec. 1 accuracy fixes. Counts may go down, never up.
 // Held stories are compared by count only, so a failure never shows their text.
 const BASELINE = { all: { wrongAlerts: 20, misses: 48 }, held: { wrongAlerts: 11, misses: 26 } };
-const NOW = { all: { wrongAlerts: 14, misses: 34 }, held: { wrongAlerts: 9, misses: 18 } };
+const NOW = { all: { wrongAlerts: 3, misses: 22 }, held: { wrongAlerts: 3, misses: 16 } };
 
 describe('marked stories', () => {
   const ALL = [...STORIES, ...HELD_STORIES];
