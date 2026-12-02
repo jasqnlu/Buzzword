@@ -259,6 +259,15 @@ clean('class years', 'house.grade-names', [
 ]);
 
 clean('class years in a named group', 'house.grade-names', ['She joined the Junior League.', 'He led the Tenth Grader Club.']);
+clean('class years starting a group name', 'house.grade-names', [
+  'A group from the Junior Devils, a youth soccer club, watched.',
+  'The Sophomore Stitchers, a sewing group, donated 40 scarves.',
+  'The Freshman Parent Coalition argues that phones help.',
+  'Members of the Senior Citizens Club came.',
+  'She volunteers with Junior Achievement.',
+  'She sang at the Senior Showcase.',
+  'Tickets for the Freshman Mixer, which starts at 7 p.m., are $5.',
+]);
 clean('job titles in a named group', 'ap.job-titles', ['He went to the Teacher Maya Brooks Center.']);
 describe('class years and job titles near names', () => {
   it.each([
@@ -266,6 +275,7 @@ describe('class years and job titles near names', () => {
     ['house.grade-names', 'They met Junior Sam Ortega there.', 'junior'],
     ['house.grade-names', 'We saw the Freshman Football team.', 'freshman'],
     ['house.grade-names', 'They met Junior Sam Ortega at the Junior League.', 'junior'],
+    ['house.grade-names', 'Senior Maya Brooks runs the stand. “It’s fun,” Brooks said. Later, they gave the award to Senior Brooks.', 'senior'],
     ['ap.job-titles', 'They met Teacher Maya Brooks at the Teacher Maya Brooks Center.', 'teacher'],
   ])('%s: %s', (id, text, replacement) => {
     const found = check(text).filter((i) => i.ruleId === id);
@@ -273,7 +283,7 @@ describe('class years and job titles near names', () => {
     expect(found[0]).toMatchObject({ safe: false, replacement });
   });
   it.each([
-    ['house.grade-names', 'She joined the Junior League.'],
+    ['house.grade-names', 'She went to the Junior Spring Festival.'],
     ['ap.job-titles', 'He went to the Teacher Maya Brooks Center.'],
   ])('%s looks in the whole story', (id, text) => {
     const before = 'They met on Friday. ';

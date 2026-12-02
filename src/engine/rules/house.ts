@@ -1,7 +1,7 @@
 // The B house-style rules, from docs/the-b-style-guide.md.
 // House rules win over AP where they differ.
 
-import type { Hit, Rule } from '../types';
+import type { Hit, Rule, TextContext } from '../types';
 import { capitalize, changed, fixPeriods, inNamedGroup, matchCase, regexHits } from './helpers';
 
 const hit = (m: RegExpExecArray, extra: Partial<Hit> = {}): Hit => ({ start: m.index, end: m.index + m[0].length, ...extra });
@@ -18,6 +18,20 @@ const GRADE: Record<string, [string, string]> = {
 // Words after a capitalized class year that make it a title or event name, not a mistake.
 const CLASS_YEAR_KEEP = /^\s+(Class|Vice|President|Secretary|Treasurer|Representative|Rep\.?|Night|Ball|Prom|Ditch|Sunrise|Assassin|Day|Week|Olympics|Breakfast|Picnic|Retreat|Trip|Varsity|Formal|Semi|Spirit)\b/;
 
+// "Junior Devils," "Sophomore Stitchers," "Freshman Parent Coalition": a club's name, not a student.
+const GROUP_WORD = /^(?:Club|League|Coalition|Council|Society|Association|Alliance|Committee|Union|Team|Squad|Crew|Band|Choir|Orchestra|Foundation|Fund|Network|Program|Center|Academy)$/;
+
+/** Do the capitalized words right after `at` name a group rather than a person? */
+function startsGroupName(ctx: TextContext, at: number): boolean {
+  const m = /^[ \u00a0]+([A-Z][a-z’'-]+(?:[ \u00a0][A-Z][a-z’'-]+)*)/.exec(ctx.text.slice(at, at + 80));
+  if (!m || ctx.story.personAt(ctx.storyOffset + at + m[0].length - m[1].length)) return false;
+  const run = m[1].split(/[ \u00a0]/);
+  const last = run[run.length - 1];
+  if (GROUP_WORD.test(last) || (run.length === 1 && /[^s’']s$/.test(last))) return true;
+  // One word that isn't followed by a plain word: "Junior Achievement," not "Freshman Football team."
+  return run.length === 1 && !/^[ \u00a0]+[a-z]/.test(ctx.text.slice(at + m[0].length));
+}
+
 export const houseGrades: Rule = {
   id: 'house.grade-names', pack: 'house', category: 'People', title: 'Class year',
   safe: true, inQuotes: 'apply',
@@ -33,6 +47,7 @@ export const houseGrades: Rule = {
     const capitalized = regexHits(ctx, /\b(Freshman|Freshmen|Sophomores?|Juniors?|Seniors?)\b/g, (m) => {
       if (ctx.isSentenceStart(m.index) || inNamedGroup(ctx, m)) return null;
       if (CLASS_YEAR_KEEP.test(ctx.text.slice(m.index + m[0].length, m.index + m[0].length + 24))) return null;
+      if (startsGroupName(ctx, m.index + m[0].length)) return null;
       return changed(m.index, m[0], m[0].toLowerCase());
     });
     return [...numbered, ...capitalized];
