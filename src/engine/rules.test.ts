@@ -173,6 +173,44 @@ clean('Oxford comma', 'house.oxford-comma', [
   'The flag is red, white, and blue.', 'After practice, players and coaches left.', 'However, players and coaches left.', 'On Friday, Brooks and Moreno.', 'Today, Brooks and Moreno.',
   'Maya Brooks, freshman and captain, spoke.', 'He left, smiling and waving.', 'The band, which sang and danced.', 'She likes pens and paper.', 'They visited Reno, Nevada and Boise.', 'Honestly, players and coaches.',
 ]);
+/** An Oxford comma alert asks a question and has no fix. Add the comma where its hint says. */
+function withHintedComma(text: string, i: ReturnType<typeof check>[number]): string {
+  expect(i.safe).toBe(false);
+  expect(i.replacement).toBeNull();
+  const item = /after “(.+)\.”$/.exec(i.hint ?? '')![1];
+  expect(i.hint).toMatch(/^Does this need an Oxford comma\? If it’s a list, add a comma after “/);
+  expect(text.slice(i.start, i.start + item.length)).toBe(item);
+  expect(text.slice(i.start + item.length, i.end)).toMatch(/^[ \u00a0](?:and|or)[ \u00a0]/);
+  const at = i.start + item.length;
+  return `${text.slice(0, at)},${text.slice(at)}`;
+}
+describe('Oxford comma in a list that keeps going', () => {
+  const oxford = (text: string) => check(text).filter((i) => i.ruleId === 'house.oxford-comma');
+  it.each([
+    ['Volunteers sorted, boxed and delivered the cans to three pantries.', 'Volunteers sorted, boxed, and delivered the cans to three pantries.'],
+    ['Now he washes, tags and hangs about 80 pieces a week.', 'Now he washes, tags, and hangs about 80 pieces a week.'],
+    ['Pouches, lockers and lectures cannot replace trust.', 'Pouches, lockers, and lectures cannot replace trust.'],
+    ['The program includes scenes, songs and a short film made by students.', 'The program includes scenes, songs, and a short film made by students.'],
+    ['The winning class will get a pizza lunch, a movie day and a trophy made from a soup can.', 'The winning class will get a pizza lunch, a movie day, and a trophy made from a soup can.'],
+    ['Racks of denim, flannel and corduroy line the fence.', 'Racks of denim, flannel, and corduroy line the fence.'],
+    ['Lee sings, dances and acts in the play.', 'Lee sings, dances, and acts in the play.'],
+  ])('%s', (text, fixed) => {
+    const found = oxford(text);
+    expect(found).toHaveLength(1);
+    expect(withHintedComma(text, found[0])).toBe(fixed);
+  });
+});
+clean('Oxford comma in a list that keeps going', 'house.oxford-comma', [
+  'Sometimes, players and coaches stay late.', 'Besides, fans and players stayed.', 'Asked about the rules, students and teachers disagreed.',
+  'Given the rules, students and teachers agreed.', 'Across the bay, schools and districts closed.', 'Unless it rains, fans and players will stay.',
+  'Two years ago, students and teachers walked out.', 'Since it opened, students and teachers have used it.', 'Where the field floods, coaches and players wait.',
+  'Inside the gyms, fans and players cheered.', 'After the games, fans and players cheered.', 'Even so, fans and players stayed.',
+  'For the seniors, teachers and parents planned a party.', 'Of the 40 runners, girls and boys ran together.', 'The bell rang, students and teachers left.',
+  'Students who finished, parents and teachers ate lunch.', 'With the goals, Lee and Ruiz celebrated.', 'At the end of the games, fans and players cheered.',
+  'He left early, and fans and players stayed.', 'Racks of denim, which sells fast, and corduroy line the fence.',
+  'In time, a junior and a senior will lead the club.', 'Most of the time, students and teachers agree.',
+  'Thanks to donations, students and teachers got laptops.', 'Days after the games, fans and players rested.', 'Minutes into the games, fans and players left.',
+]);
 describe('Oxford comma before a noun and between people', () => {
   const oxford = (text: string) => check(text).filter((i) => i.ruleId === 'house.oxford-comma');
   it.each([
@@ -188,9 +226,7 @@ describe('Oxford comma before a noun and between people', () => {
   ])('%s', (text, fixed) => {
     const found = oxford(text);
     expect(found).toHaveLength(1);
-    const [i] = found;
-    expect(i.safe).toBe(false);
-    expect(text.slice(0, i.start) + i.replacement + text.slice(i.end)).toBe(fixed);
+    expect(withHintedComma(text, found[0])).toBe(fixed);
   });
   it('stays quick on a long paragraph', () => {
     const text = 'They wore red, white and blue shirts. '.repeat(2200);
@@ -259,6 +295,15 @@ clean('class years', 'house.grade-names', [
 ]);
 
 clean('class years in a named group', 'house.grade-names', ['She joined the Junior League.', 'He led the Tenth Grader Club.']);
+clean('class years starting a group name', 'house.grade-names', [
+  'A group from the Junior Devils, a youth soccer club, watched.',
+  'The Sophomore Stitchers, a sewing group, donated 40 scarves.',
+  'The Freshman Parent Coalition argues that phones help.',
+  'Members of the Senior Citizens Club came.',
+  'She volunteers with Junior Achievement.',
+  'She sang at the Senior Showcase.',
+  'Tickets for the Freshman Mixer, which starts at 7 p.m., are $5.',
+]);
 clean('job titles in a named group', 'ap.job-titles', ['He went to the Teacher Maya Brooks Center.']);
 describe('class years and job titles near names', () => {
   it.each([
@@ -266,14 +311,17 @@ describe('class years and job titles near names', () => {
     ['house.grade-names', 'They met Junior Sam Ortega there.', 'junior'],
     ['house.grade-names', 'We saw the Freshman Football team.', 'freshman'],
     ['house.grade-names', 'They met Junior Sam Ortega at the Junior League.', 'junior'],
+    ['house.grade-names', 'Senior Maya Brooks runs the stand. “It’s fun,” Brooks said. Later, they gave the award to Senior Brooks.', 'senior'],
     ['ap.job-titles', 'They met Teacher Maya Brooks at the Teacher Maya Brooks Center.', 'teacher'],
   ])('%s: %s', (id, text, replacement) => {
     const found = check(text).filter((i) => i.ruleId === id);
     expect(found).toHaveLength(1);
-    expect(found[0]).toMatchObject({ safe: false, replacement });
+    // A capitalized class year is a question; a job title keeps its fix.
+    if (id === 'house.grade-names') expect(found[0]).toMatchObject({ safe: false, replacement: null, hint: expect.stringContaining(`If not, use “${replacement}.”`) });
+    else expect(found[0]).toMatchObject({ safe: false, replacement });
   });
   it.each([
-    ['house.grade-names', 'She joined the Junior League.'],
+    ['house.grade-names', 'She went to the Junior Spring Festival.'],
     ['ap.job-titles', 'He went to the Teacher Maya Brooks Center.'],
   ])('%s looks in the whole story', (id, text) => {
     const before = 'They met on Friday. ';
@@ -337,7 +385,13 @@ describe('said order with a comma after the name', () => {
   });
 });
 clean('said inside a quote', 'house.said-verbs', ['“She explained it twice,” Brooks said.']);
-flags('says', 'house.says', ['“It’s a big deal,” Brooks says.']);
+flags('says', 'house.says', [
+  '“It’s a big deal,” Brooks says.',
+  '“It’s a big deal,” Brooks says. “We won,” Lee says. “I agree,” Ruiz said.',
+]);
+clean('says in a present-tense feature', 'house.says', [
+  '“It’s a big deal,” Brooks says. Every week she sews. “We won,” Lee says.',
+]);
 
 fixes('fillers in quotes', [
   ['“Um, so we practiced a lot,” Brooks said.', '“So we practiced a lot,” Brooks said.'],
@@ -358,6 +412,22 @@ fixes('numbers and dates', [
   ['The game ended.  Then we left.', 'The game ended. Then we left.'],
 ]);
 clean('over without a number', 'house.more-than', ['They won 3-2 over Aragon.', 'The ball flew over the fence.']);
+describe('alerts that ask instead of fixing', () => {
+  it.each([
+    ['house.more-than', 'The team won over 20 games.', 'over 20', 'Is 20 an amount here? If so, use “more than” instead of “over.”'],
+    ['house.more-than', 'Marcus shoots over two defenders.', 'over two', 'Is two an amount here? If so, use “more than” instead of “over.”'],
+    ['house.more-than', 'Over $1,200 was raised.', 'Over $1,200', 'Is $1,200 an amount here? If so, use “More than” instead of “Over.”'],
+    ['house.says', '“It’s a big deal,” Brooks says.', 'says', 'Is the whole story told in present tense? If not, use “said.”'],
+    ['house.grade-names', 'The award went to Junior Sam Ortega.', 'Junior', 'Is “Junior” part of a title or a group’s name here, like Junior Class President or the Junior League? If not, use “junior.”'],
+  ])('%s: %s', (id, text, original, hint) => {
+    const found = check(text).filter((i) => i.ruleId === id);
+    expect(found).toHaveLength(1);
+    expect(found[0]).toMatchObject({ safe: false, replacement: null, original, hint });
+  });
+  it('keeps the fix for a numbered class year', () => {
+    expect(check('The 10th graders won.').find((i) => i.ruleId === 'house.grade-names')).toMatchObject({ replacement: 'sophomores' });
+  });
+});
 flags('numeral starts a sentence', 'house.numeral-start', ['The vote was close. 30 teachers went.']);
 clean('year may start a sentence', 'house.numeral-start', ['2001 was the year it changed.', 'The 27th Annual CSM Jazz Festival is here.']);
 flags('exclamation', 'house.exclamation', ['We won the title!']);
@@ -379,7 +449,6 @@ describe('alerts with a likely fix', () => {
   ['He moved to Chicago, Ill., in June.', 'He moved to Chicago in June.'],
   ['They flew to Seattle, Washington.', 'They flew to Seattle.'],
   ['They moved to St. Louis, Mo., in May.', 'They moved to St. Louis in May.'],
-  ['The award went to Junior Sam Ortega.', 'The award went to junior Sam Ortega.'],
   ['The assistant principal spoke.', 'The vice principal spoke.'],
   ['The J.V. team won.', 'The JV team won.'],
   ['She made the Varsity team.', 'She made the varsity team.'],
@@ -388,7 +457,6 @@ describe('alerts with a likely fix', () => {
   ['The girls soccer team won.', 'The women’s soccer team won.'],
   ['The boys basketball team lost.', 'The men’s basketball team lost.'],
   ['“It was uh really fun,” Brooks said.', '“It was really fun,” Brooks said.'],
-  ['The team won over 20 games.', 'The team won more than 20 games.'],
   ])('%s', (input, expected) => {
     expect(fixAll(input)).toBe(input);
     const issues = check(input).filter((i) => i.replacement !== null);

@@ -66,6 +66,7 @@ describe('house.full-name-first', () => {
     'By Sam Ortega and Dana Lee.\n“Fun,” Ortega said. “Yes,” coach Sam Ortega said.',
     '“I know Sam Ortega,” he said. “Fun,” Ortega said. “Yes,” coach Sam Ortega said.', // nor do quotes
     `“Fun,” Ortega said. “Yes,” coach Sam Ortega said ${GAP}.`,
+    'Ortega said hi. “Yes,” coach Sam Ortega said.', // right before said, it can only be a name
   ])('flags %s', (text) => {
     expect(flags(text)).toEqual(flag);
     expect(found(text)[0]).toMatchObject({ replacement: null, hint: 'Use the full name the first time: Sam Ortega' });
@@ -75,7 +76,7 @@ describe('house.full-name-first', () => {
   });
   it.each([
     'Coach Sam Ortega said hi. They like Ortega.',
-    'Ortega said hi. “Yes,” coach Sam Ortega said.', // only ever at a sentence start: maybe a word
+    'Ortega won. “Yes,” coach Sam Ortega said.', // only ever at a sentence start, with no said: maybe a word
     `It began ${GAP} today. “Fun,” Ortega said. “Yes,” coach Sam Ortega said.`, // the full name may be hidden
     `Coach ${GAP} said hi. “Fun,” Ortega said. “Yes,” coach Sam Ortega said.`,
     'Fans love Ortega\nCoach Sam Ortega said hi. They like Ortega.',

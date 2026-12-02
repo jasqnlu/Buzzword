@@ -97,15 +97,19 @@ Name rules (use the story map, alerts only, not in the Hive):
 
 The spec's MVP is 10 AP rules. The guide adds about 18 safe rules that are cheaper than most AP rules and fire more often in student drafts (said-verbs, punctuation inside quotes, grade names, double spaces). Suggested MVP: the AP rules that survived the check, plus the safe house rules above. The architecture already supports this with two rule packs, `ap` and `house`. Where both packs have a rule for the same thing, the `house` rule replaces the `ap` one (percent, midnight).
 
-**Oxford comma (decided Nov. 30, 2026):** The B uses it (`house.oxford-comma`, alert). This replaces `No Oxford commas` in the Nov. 23 guide copy, and differs from AP.
+**Oxford comma (decided Nov. 30, 2026):** The B uses it (`house.oxford-comma`). Since Dec. 1 the alert is a question with no fix button: “Does this need an Oxford comma?”, with what counts as a list and what doesn't.
+
+**Questions, not fixes (Dec. 1, 2026):** when the right fix depends on what the writer means, the alert asks and explains instead of offering a Suggest button. Besides the Oxford comma, that covers `over` before a number (`house.more-than`: an amount, or a place like `over two defenders`?), `says` (`house.says`: is the whole story a present-tense feature?) and a capitalized class year mid-sentence (`house.grade-names`: part of a title or group name?). `10th grader` → `sophomore` still gets a fix. This replaces `No Oxford commas` in the Nov. 23 guide copy, and differs from AP.
 
 ## Story map score
 
 `src/engine/score.test.ts` checks 12 marked stories (6 held out) and compares Buzzword's alerts with the mistakes marked by hand. Fewer is better.
 
-| Set | Wrong alerts before | Wrong alerts now | Misses before | Misses now | Wrong suggestions |
-|---|---|---|---|---|---|
-| All 12 stories | 20 | 14 | 48 | 34 | 0 |
-| Held 6 | 11 | 9 | 26 | 18 | 0 |
+| Set | Wrong alerts: before, story map, now | Misses: before, story map, now | Wrong suggestions |
+|---|---|---|---|
+| All 12 stories | 20, 14, 3 | 48, 34, 22 | 0 |
+| Held 6 | 11, 9, 3 | 26, 18, 16 | 0 |
+
+The Dec. 1 fixes: class years that start a group's name (`the Junior Devils`), `says` in a present-tense feature, `a 3 to 0 win`, speakers after a quote (`director Grant Ito explained`), and Oxford commas in lists that keep going (`sorted, boxed and delivered the cans`). The Oxford change caught 6 of 8 practice misses but none of the 10 held ones, so it fits the practice stories better than real drafts.
 
 The stories were written by the builders, so real drafts may score differently. `house.family-first-name` caught none of its five marks: the marked names start sentences without “said,” or the story doesn’t clearly show two people. It does fire in clear cases, such as `“Great,” Ortega said` after both Ortegas are named.

@@ -1,7 +1,7 @@
 // The B house-style rules, from docs/the-b-style-guide.md.
 // House rules win over AP where they differ.
 
-import type { Hit, Rule } from '../types';
+import type { Hit, Rule, TextContext } from '../types';
 import { capitalize, changed, fixPeriods, inNamedGroup, matchCase, regexHits } from './helpers';
 
 const hit = (m: RegExpExecArray, extra: Partial<Hit> = {}): Hit => ({ start: m.index, end: m.index + m[0].length, ...extra });
@@ -18,6 +18,20 @@ const GRADE: Record<string, [string, string]> = {
 // Words after a capitalized class year that make it a title or event name, not a mistake.
 const CLASS_YEAR_KEEP = /^\s+(Class|Vice|President|Secretary|Treasurer|Representative|Rep\.?|Night|Ball|Prom|Ditch|Sunrise|Assassin|Day|Week|Olympics|Breakfast|Picnic|Retreat|Trip|Varsity|Formal|Semi|Spirit)\b/;
 
+// "Junior Devils," "Sophomore Stitchers," "Freshman Parent Coalition": a club's name, not a student.
+const GROUP_WORD = /^(?:Club|League|Coalition|Council|Society|Association|Alliance|Committee|Union|Team|Squad|Crew|Band|Choir|Orchestra|Foundation|Fund|Network|Program|Center|Academy)$/;
+
+/** Do the capitalized words right after `at` name a group rather than a person? */
+function startsGroupName(ctx: TextContext, at: number): boolean {
+  const m = /^[ \u00a0]+([A-Z][a-z’'-]+(?:[ \u00a0][A-Z][a-z’'-]+)*)/.exec(ctx.text.slice(at, at + 80));
+  if (!m || ctx.story.personAt(ctx.storyOffset + at + m[0].length - m[1].length)) return false;
+  const run = m[1].split(/[ \u00a0]/);
+  const last = run[run.length - 1];
+  if (GROUP_WORD.test(last) || (run.length === 1 && /[^s’']s$/.test(last))) return true;
+  // One word that isn't followed by a plain word: "Junior Achievement," not "Freshman Football team."
+  return run.length === 1 && !/^[ \u00a0]+[a-z]/.test(ctx.text.slice(at + m[0].length));
+}
+
 export const houseGrades: Rule = {
   id: 'house.grade-names', pack: 'house', category: 'People', title: 'Class year',
   safe: true, inQuotes: 'apply',
@@ -33,7 +47,9 @@ export const houseGrades: Rule = {
     const capitalized = regexHits(ctx, /\b(Freshman|Freshmen|Sophomores?|Juniors?|Seniors?)\b/g, (m) => {
       if (ctx.isSentenceStart(m.index) || inNamedGroup(ctx, m)) return null;
       if (CLASS_YEAR_KEEP.test(ctx.text.slice(m.index + m[0].length, m.index + m[0].length + 24))) return null;
-      return changed(m.index, m[0], m[0].toLowerCase());
+      if (startsGroupName(ctx, m.index + m[0].length)) return null;
+      // A question, not a fix: a capitalized class year may start a title or a group's name.
+      return { start: m.index, end: m.index + m[0].length, hint: `Is “${m[0]}” part of a title or a group’s name here, like Junior Class President or the Junior League? If not, use “${m[0].toLowerCase()}.”` };
     });
     return [...numbered, ...capitalized];
   },
@@ -206,10 +222,11 @@ export const houseRecords: Rule = {
 const SAID_VERBS = 'explained|retorted|replied|blurted|noted|confirmed|smiled|lamented|stated|exclaimed|commented|remarked|shared|mentioned|answered|responded|claimed|admitted|laughed|joked|insisted|expressed|elaborated|recalled|emphasized|announced|chuckled|giggled|sighed';
 
 const saysInfo = {
-  id: 'house.says', pack: 'house' as const, category: 'Quotes' as const, title: '“Said,” not “says”',
+  id: 'house.says', pack: 'house' as const, category: 'Quotes' as const, title: '“Said” or “says”?',
   safe: false, inQuotes: 'skip' as const,
-  reason: 'News stories use said. Says is only for present-tense features.',
-  why: 'Most stories are in past tense: “It was close,” Brooks said. Keep says only if the whole piece is a present-tense feature.',
+  reason: 'Use said unless the whole story is a present-tense feature.',
+  why: 'Present tense fits a feature about what happens now: Every Wednesday the courtyard turns into a store, and Rivers says … ' +
+    'News, recaps and anything that already happened use said: “It was close,” Brooks said. Pick one and use it all the way through.',
 };
 
 export const houseSaidVerbs: Rule = {
@@ -221,9 +238,12 @@ export const houseSaidVerbs: Rule = {
   find(ctx) {
     const re = new RegExp(`([,?!—–-][”"])[ \\u00a0]+([^.”"“\\n]{1,60}?)[ \\u00a0]+(${SAID_VERBS}|says)(?=[.,;])`, 'g');
     const after = new RegExp(`([,?!—–-][”"])[ \\u00a0]+(${SAID_VERBS}|says)(?=[ \\u00a0]+[a-zA-Z])`, 'g');
+    // A feature told in present tense keeps says all the way through.
+    const story = ctx.story.text || ctx.text;
+    const presentTense = (story.match(/\bsays\b/g) ?? []).length >= 2 && !/\bsaid\b/.test(story);
     const toHit = (m: RegExpExecArray, verb: string) => {
       const start = m.index + m[0].length - verb.length;
-      if (verb === 'says') return { start, end: start + verb.length, replacement: 'said', ruleId: saysInfo.id };
+      if (verb === 'says') return presentTense ? null : { start, end: start + verb.length, ruleId: saysInfo.id, hint: 'Is the whole story told in present tense? If not, use “said.”' };
       return { start, end: start + verb.length, replacement: 'said' };
     };
     return [
@@ -317,13 +337,15 @@ export const houseStutter: Rule = {
 // ---------------------------------------------------------------------------
 
 export const houseMoreThan: Rule = {
-  id: 'house.more-than', pack: 'house', category: 'Numbers', title: '“More than” with numbers',
+  id: 'house.more-than', pack: 'house', category: 'Numbers', title: '“More than” or “over”?',
   safe: false, inQuotes: 'skip',
-  reason: 'Use more than, not over, with numbers.',
-  why: 'Write the team won more than 20 games. Over is for places: the ball flew over the fence.',
+  reason: 'Use more than when over means an amount.',
+  why: 'An amount is how many or how much: more than 20 games, more than $1,200. ' +
+    'Keep over for places and movement: the ball flew over the fence, she shot over two defenders.',
   find(ctx) {
-    return regexHits(ctx, /\b([Oo])ver[ \u00a0]+(?=\$?\d|(?:two|three|four|five|six|seven|eight|nine|ten|a dozen|a hundred|a thousand)\b)(?!\d+[-–]\d)/g, (m) =>
-      hit(m, { replacement: `${m[1] === 'O' ? 'M' : 'm'}ore than ` }));
+    // A question, not a fix: "over two defenders" is a place, not an amount.
+    return regexHits(ctx, /\b([Oo])ver[ \u00a0]+(\$?[\d,.]+|two|three|four|five|six|seven|eight|nine|ten|a dozen|a hundred|a thousand)\b(?![-–]\d)/g, (m) =>
+      hit(m, { hint: `Is ${m[2]} an amount here? If so, use “${m[1] === 'O' ? 'More' : 'more'} than” instead of “${m[1]}ver.”` }));
   },
 };
 

@@ -15,6 +15,8 @@ export const THING_AFTER = /^[ \u00a0](?:class|classes|course|essay|account|page
 export const ARTICLE = /^(?:the|an?)$/i;
 export const PREPOSITION = /^(?:at|from|for|of|with|in|to|by|near|around)$/i;
 export const SAID = /^[ \u00a0](?:(?:also|has|had)[ \u00a0])?(?:said|says)\b/;
+/** Speech verbs other than said, after a quote: “It’s big,” Ito explained. */
+export const SPEECH_AFTER = /^[ \u00a0](?:explained|added|noted|asked|recalled|replied|answered|joked|laughed|continued|admitted|agreed|shouted|whispered|wrote)\b/;
 /** ", said senior Maya Brooks": someone else is speaking. */
 export const SAID_OTHER = /^,[ \u00a0](?:said|says)[ \u00a0](?:\p{Ll}+[ \u00a0]){0,2}\p{Lu}/u;
 /** Is this name the one who said something? */
