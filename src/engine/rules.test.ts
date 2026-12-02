@@ -327,7 +327,13 @@ fixes('said', [
 ]);
 clean('long title may come first', 'house.said-order', ['“I love people,” said Queen of All Things Rad Kacey Hsu.']);
 clean('said inside a quote', 'house.said-verbs', ['“She explained it twice,” Brooks said.']);
-flags('says', 'house.says', ['“It’s a big deal,” Brooks says.']);
+flags('says', 'house.says', [
+  '“It’s a big deal,” Brooks says.',
+  '“It’s a big deal,” Brooks says. “We won,” Lee says. “I agree,” Ruiz said.',
+]);
+clean('says in a present-tense feature', 'house.says', [
+  '“It’s a big deal,” Brooks says. Every week she sews. “We won,” Lee says.',
+]);
 
 fixes('fillers in quotes', [
   ['“Um, so we practiced a lot,” Brooks said.', '“So we practiced a lot,” Brooks said.'],

@@ -236,9 +236,12 @@ export const houseSaidVerbs: Rule = {
   find(ctx) {
     const re = new RegExp(`([,?!—–-][”"])[ \\u00a0]+([^.”"“\\n]{1,60}?)[ \\u00a0]+(${SAID_VERBS}|says)(?=[.,;])`, 'g');
     const after = new RegExp(`([,?!—–-][”"])[ \\u00a0]+(${SAID_VERBS}|says)(?=[ \\u00a0]+[a-zA-Z])`, 'g');
+    // A feature told in present tense keeps says all the way through.
+    const story = ctx.story.text || ctx.text;
+    const presentTense = (story.match(/\bsays\b/g) ?? []).length >= 2 && !/\bsaid\b/.test(story);
     const toHit = (m: RegExpExecArray, verb: string) => {
       const start = m.index + m[0].length - verb.length;
-      if (verb === 'says') return { start, end: start + verb.length, replacement: 'said', ruleId: saysInfo.id };
+      if (verb === 'says') return presentTense ? null : { start, end: start + verb.length, replacement: 'said', ruleId: saysInfo.id };
       return { start, end: start + verb.length, replacement: 'said' };
     };
     return [
