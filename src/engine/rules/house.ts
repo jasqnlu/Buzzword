@@ -268,7 +268,10 @@ export const houseSaidOrder: Rule = {
       const end = m.index + m[0].length;
       const speech = ctx.text.slice(start, end);
       const lead = speech.match(/^[ \u00a0]+/)![0];
-      return { start, end, replacement: `${lead}${m[3]} said` };
+      // "said Crane, who started it": the words after the comma go with the name, so moving it alone breaks the sentence.
+      if (ctx.text[end] === ',') return { start, end, hint: 'Move the name before said, and keep the words after the comma with it' };
+      // Keep "says": changing the tense is a separate rule's call.
+      return { start, end, replacement: `${lead}${m[3]} ${m[2]}` };
     });
   },
 };

@@ -364,6 +364,26 @@ fixes('said', [
   ['He called it “devastating”.', 'He called it “devastating.”'],
 ]);
 clean('long title may come first', 'house.said-order', ['“I love people,” said Queen of All Things Rad Kacey Hsu.']);
+fixes('said order keeps says and semicolons', [
+  ['“It’s a big deal,” says Brooks.', '“It’s a big deal,” Brooks says.'],
+  ['“We won,” said Lee; the team cheered.', '“We won,” Lee said; the team cheered.'],
+]);
+// Text after a comma can belong to the name ("said Crane, who ..."), so moving the name could break the sentence.
+describe('said order with a comma after the name', () => {
+  it.each([
+    '“It started small,” said Crane, who started the project.',
+    '“We won,” said senior Maya Brooks, a captain, after the game.',
+    '“It’s fun,” said Lee, 17.',
+    '“It’s fun,” says Lee, adding that she loves it.',
+  ])('%s', (text) => {
+    const hits = check(text).filter((i) => i.ruleId === 'house.said-order');
+    expect(hits).toHaveLength(1);
+    expect(hits[0].safe).toBe(false);
+    expect(hits[0].replacement).toBeNull();
+    expect(hits[0].hint).toBe('Move the name before said, and keep the words after the comma with it');
+    expect(fixAll(text)).toBe(text);
+  });
+});
 clean('said inside a quote', 'house.said-verbs', ['“She explained it twice,” Brooks said.']);
 flags('says', 'house.says', [
   '“It’s a big deal,” Brooks says.',
