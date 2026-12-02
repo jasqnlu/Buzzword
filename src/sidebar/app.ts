@@ -1,7 +1,7 @@
 // Sidebar behavior. Runs in the browser inside Google Docs (HtmlService), and
 // in the local preview with a stand-in for google.script.run.
 
-import type { Settings } from '../engine/types';
+import { DEFAULT_SETTINGS, type Settings } from '../engine/types';
 import type { CardIssue, CheckMode, CheckResult, InitialState } from '../shared/types';
 import { MASCOT_SVG } from './mascot';
 
@@ -30,7 +30,7 @@ type View =
 
 const state = {
   view: { kind: 'start' } as View,
-  settings: { percentStyle: 'word', fillerStyle: 'delete' } as Settings,
+  settings: { ...DEFAULT_SETTINGS },
   hasSelection: false,
   /** Show the Hive links (the extension and the preview, not the Apps Script add-on). */
   hive: false,
@@ -58,16 +58,16 @@ function render() {
       </div>
     </header>
 
-    <div class="actions">
+    <div class="actions ${state.hive ? 'has-hive' : ''}">
       <button class="btn btn-primary" data-act="check-story" ${busy ? 'disabled' : ''}>
         ${busy && v.mode === 'story' ? 'Checking the story…' : 'Check whole story'}
       </button>
       <button class="btn btn-secondary" data-act="check-selection" ${busy || !state.hasSelection ? 'disabled' : ''}
-        aria-describedby="sel-hint">
+        ${state.hasSelection ? '' : 'aria-describedby="sel-hint"'}>
         ${busy && v.mode === 'selection' ? 'Checking the selection…' : 'Check selection'}
       </button>
-      ${state.hasSelection ? '' : '<p class="btn-hint" id="sel-hint">Select some text in the doc to check just that part.</p>'}
       ${state.hive ? '<button class="btn btn-hive" data-act="visit-hive">Visit the hive 🍯</button>' : ''}
+      ${state.hasSelection ? '' : '<p class="btn-hint" id="sel-hint">Select some text in the doc to check just that part.</p>'}
     </div>
 
     <div aria-live="polite">${renderStatus(v)}</div>
@@ -102,20 +102,23 @@ function renderStatus(v: View): string {
       <p class="detail">${r.mode === 'selection' ? 'This selection is clean.' : 'Ready to send to editors.'}${resolvedLine(r)}</p>
     </div>`;
   }
-  const parts: string[] = [];
-  if (r.suggested.length) parts.push(`Added ${plural(r.suggested.length, 'suggestion')} to the doc.`);
-  if (r.flags.length) parts.push(`${plural(r.flags.length, 'thing')} ${r.flags.length === 1 ? 'needs' : 'need'} you.`);
-  if (!parts.length && r.pendingEarlier) parts.push('No new issues.');
+  const tally = [
+    r.flags.length ? `<li class="tally-you"><b>${r.flags.length}</b> ${r.flags.length === 1 ? 'needs' : 'need'} you</li>` : '',
+    r.suggested.length ? `<li><b>${r.suggested.length}</b> ${r.suggested.length === 1 ? 'suggestion' : 'suggestions'} added to the doc</li>` : '',
+    r.pendingEarlier ? `<li><b>${r.pendingEarlier}</b> still waiting from earlier checks</li>` : '',
+  ].join('');
   const pending = r.pendingEarlier + r.suggested.length;
   const detail = [
+    !r.flags.length && !r.suggested.length ? 'No new issues.' : '',
     pending ? `Accept or reject ${pending === 1 ? 'the suggestion' : `the ${pending} suggestions`} in the doc, then check again.` : '',
     resolvedLine(r),
     !r.foundTemplate && r.mode === 'story' ? 'This doc doesn’t use the Article Draft template, so Buzzword checked all of it (except tables).' : '',
     r.warning ?? '',
   ].filter(Boolean).join(' ');
   return `<div class="status">
-    <p class="headline">${parts.join(' ')}</p>
-    <p class="detail">${esc(detail)} ${plural(r.openCount, 'open issue')} left.</p>
+    <p class="headline">${plural(r.openCount, 'open issue')}</p>
+    <ul class="tally">${tally}</ul>
+    ${detail ? `<p class="detail">${esc(detail)}</p>` : ''}
   </div>`;
 }
 
@@ -130,7 +133,7 @@ function resolvedLine(r: CheckResult): string {
 
 function renderGroups(r: CheckResult): string {
   return [
-    group('flags', 'Needs you', r.flags, 'Buzzword can’t fix these on its own. Edit them in the doc, or ignore them.'),
+    group('flags', 'Needs you', r.flags, 'Buzzword isn’t sure about these. Check each one, then use its fix, edit the doc yourself, or ignore it.'),
     group('suggested', 'Suggested in the doc', r.suggested, 'Accept or reject these with the ✓ and ✕ on each suggestion in the doc.'),
   ].join('');
 }
@@ -158,15 +161,15 @@ function card(c: CardIssue, key: string, i: number): string {
       <span class="pack ${c.pack === 'house' ? 'pack-house' : ''}" title="${c.pack === 'ap' ? 'AP Stylebook rule' : 'The B house-style rule'}">${packLabel}</span>
     </div>
     <p class="snippet">${snippet(c)}</p>
+    ${c.hint ? `<p class="hint card-fix">${esc(c.hint)}</p>` : ''}
     <p class="reason">${esc(c.reason)}</p>
-    ${c.hint ? `<p class="hint">${esc(c.hint)}</p>` : ''}
     <p class="why" id="why-${id}" hidden>${esc(c.why)}</p>
     <div class="card-actions">
-      <button class="link" data-act="why" data-target="why-${id}" aria-expanded="false" aria-controls="why-${id}">Why?</button>
-      <button class="link" data-act="show">${IS_POPUP ? 'Find in doc' : 'Show in doc'}</button>
       ${canSuggest ? '<button class="link link-strong" data-act="suggest">Suggest this fix</button>' : ''}
+      <button class="link" data-act="show">${IS_POPUP ? 'Find in doc' : 'Show in doc'}</button>
       ${c.status === 'flag' ? '<button class="link" data-act="ignore">Ignore</button>' : ''}
-      ${state.hive ? '<button class="link" data-act="practice">Practice this rule 🐝</button>' : ''}
+      <button class="link" data-act="why" data-target="why-${id}" aria-expanded="false" aria-controls="why-${id}">Why?</button>
+      ${state.hive && c.quiz !== false ? '<button class="link" data-act="practice">Practice this rule 🐝</button>' : ''}
     </div>
   </li>`;
 }
@@ -191,8 +194,8 @@ function renderSettings(): string {
     <summary>Style settings</summary>
     <fieldset>
       <legend>Percentages</legend>
-      ${radio('percentStyle', 'word', '45 percent (The B guide)', s.percentStyle === 'word')}
-      ${radio('percentStyle', 'symbol', '45% (AP since 2019)', s.percentStyle === 'symbol')}
+      ${radio('percentStyle', 'symbol', '45% (AP, default)', s.percentStyle === 'symbol')}
+      ${radio('percentStyle', 'word', '45 percent (The B’s older guide)', s.percentStyle === 'word')}
     </fieldset>
     <fieldset>
       <legend>Um and uh in quotes</legend>

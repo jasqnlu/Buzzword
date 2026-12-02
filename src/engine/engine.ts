@@ -1,9 +1,12 @@
+import { isUncertain } from './certainty';
 import { createContext } from './context';
 import { AP_RULES } from './rules/ap';
+import { AP_MORE_RULES } from './rules/ap-more';
 import { HOUSE_RULES } from './rules/house';
+import { GUIDE_RULES } from './rules/guides';
 import { DEFAULT_SETTINGS, type Issue, type Rule, type RuleInfo, type Settings } from './types';
 
-export const ALL_RULES: Rule[] = [...AP_RULES, ...HOUSE_RULES];
+export const ALL_RULES: Rule[] = [...AP_RULES, ...AP_MORE_RULES, ...HOUSE_RULES, ...GUIDE_RULES];
 
 /** Every rule id the engine can report, with its metadata (for the sidebar and tests). */
 export const RULE_INFO: Record<string, RuleInfo> = (() => {
@@ -15,6 +18,9 @@ export const RULE_INFO: Record<string, RuleInfo> = (() => {
   }
   return map;
 })();
+
+/** The rules the Hive teaches. Rules marked quiz: false are left out. */
+export const QUIZ_INFO: Record<string, RuleInfo> = Object.fromEntries(Object.entries(RULE_INFO).filter(([, r]) => r.quiz !== false));
 
 export interface CheckOptions {
   settings?: Partial<Settings>;
@@ -43,7 +49,7 @@ export function check(text: string, options: CheckOptions = {}): Issue[] {
         pack: info.pack,
         category: info.category,
         title: info.title,
-        safe: info.safe && hit.replacement !== undefined,
+        safe: info.safe && hit.replacement !== undefined && !isUncertain(ctx, info.id, hit),
         reason: info.reason,
         why: info.why,
         start: hit.start,
@@ -51,6 +57,7 @@ export function check(text: string, options: CheckOptions = {}): Issue[] {
         original: text.slice(hit.start, hit.end),
         replacement: hit.replacement ?? null,
         hint: hit.hint,
+        ...(info.quiz === false ? { quiz: false as const } : {}),
         inQuote,
         priority: info.priority ?? 0,
       });

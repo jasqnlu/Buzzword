@@ -4,9 +4,10 @@
 import type { Settings } from '../engine/types';
 import { isGlowing } from './game';
 import { sourcesFor } from './questions/index';
+import { swarmQuestion } from './questions/swarm';
 import type { Question, QuestionMode, QuestionSource, Rng } from './questions/types';
 import { pick, shuffle } from './rng';
-import type { FlaggedMap, HiveState } from './types';
+import { ALL_MODES, type FlaggedMap, type HiveState } from './types';
 
 export interface RoundQuestion { question: Question; mode: QuestionMode; targetRule: string; review: boolean }
 export interface RoundOptions {
@@ -19,6 +20,10 @@ export interface RoundOptions {
   size?: number;
   /** Today, YYYY-MM-DD: rules already answered right today go to the back. */
   day?: string;
+  /** Question types the player turned on. Missing or complete = the game chooses as rules get stronger. */
+  modes?: QuestionMode[];
+  /** Every question is a whole sentence to retype (Copy desk). */
+  rewriteAll?: boolean;
 }
 
 /** Rules where the answer is about spaces: typing them is no fun, so they're always picked or dragged. */
@@ -54,15 +59,36 @@ function ask(source: QuestionSource, rng: Rng, settings: Settings, used: Set<str
   return q;
 }
 
+/** Random swarm: several fixes per sentence, for any of the chosen question types. */
+export function buildSwarm(opts: { rng: Rng; settings: Settings; modes: QuestionMode[]; size: number }): RoundQuestion[] {
+  return Array.from({ length: opts.size }, () => {
+    const question = swarmQuestion(opts.rng, opts.settings);
+    return { question, mode: pick(opts.rng, opts.modes), targetRule: question.slots[0].ruleId, review: false };
+  });
+}
+
 export function buildRound(opts: RoundOptions): RoundQuestion[] {
   const { state, flagged, ruleIds, rng, settings, focusRule } = opts;
-  const known = ruleIds.filter((id) => sourcesFor(id).length > 0);
+  const limited: QuestionMode[] | undefined = opts.rewriteAll ? ['rewrite']
+    : opts.modes && ALL_MODES.some((m) => !opts.modes!.includes(m)) ? opts.modes : undefined;
+  /** Which of the chosen question types this rule has a question for. */
+  const usable = (id: string) => (limited ?? ALL_MODES).filter((m) => {
+    if (m === 'drag') return true;
+    if (m === 'pick') return singles(id).length > 0;
+    if (NO_TYPING.has(id)) return false;
+    return m === 'type' ? singles(id).length > 0 : m === 'blanks' ? multis(id).length > 0 : true;
+  });
+  const known = ruleIds.filter((id) => sourcesFor(id).length > 0 && (!limited || usable(id).length > 0));
   const size = opts.size ?? (focusRule ? 3 : 5);
 
   let targets: string[];
   let reviewRule: string | undefined;
   if (focusRule) {
     targets = Array.from({ length: size }, () => focusRule);
+  } else if (limited) {
+    const order = orderRules(known, state, flagged, { day: opts.day, rng });
+    // Few rules have fill-the-blanks questions, so a long round may come back to one with new values.
+    targets = order.length ? Array.from({ length: size }, (_, i) => order[i % order.length]) : [];
   } else {
     const full = known.filter((id) => levelOf(state, id) === 3);
     const order = orderRules(known, state, flagged, { day: opts.day, rng });
@@ -77,12 +103,17 @@ export function buildRound(opts: RoundOptions): RoundQuestion[] {
   const used = new Set<string>();
   let haveDrag = false;
   let haveBlanks = false;
-  const round: RoundQuestion[] = targets.map((targetRule) => {
-    const learning = levelOf(state, targetRule) === 0;
-    const typing = !learning && !NO_TYPING.has(targetRule);
+  const round: RoundQuestion[] = targets.map((targetRule, i) => {
+    const level = levelOf(state, targetRule);
+    // New rules warm up with picking and dragging, but the end of every round is typed.
+    const typing = !NO_TYPING.has(targetRule) && (level > 0 || i >= targets.length - 2);
     let mode: QuestionMode;
-    if (typing) {
-      const wantBlanks = multis(targetRule).length > 0 && (!haveBlanks || rng() < 0.3);
+    if (limited) {
+      mode = pick(rng, usable(targetRule));
+    } else if (typing && level >= 2 && rng() < 0.5) {
+      mode = 'rewrite';
+    } else if (typing) {
+      const wantBlanks = level > 0 && multis(targetRule).length > 0 && (!haveBlanks || rng() < 0.3);
       mode = wantBlanks ? 'blanks' : 'type';
     } else {
       mode = !haveDrag || rng() < 0.5 ? 'drag' : 'pick';
@@ -91,7 +122,8 @@ export function buildRound(opts: RoundOptions): RoundQuestion[] {
     haveBlanks ||= mode === 'blanks';
 
     let pool: QuestionSource[];
-    if (mode === 'blanks') pool = multis(targetRule);
+    if (mode === 'rewrite' && multis(targetRule).length && rng() < 0.4) pool = multis(targetRule);
+    else if (mode === 'blanks') pool = multis(targetRule);
     else if (mode === 'drag' && multis(targetRule).length && rng() < 0.5) pool = multis(targetRule);
     else pool = singles(targetRule).length ? singles(targetRule) : sourcesFor(targetRule);
     const question = ask(pick(rng, pool), rng, settings, used);

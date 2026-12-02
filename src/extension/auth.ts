@@ -26,7 +26,8 @@ export function buildAuthUrl(clientId: string, redirectUri: string, silent: bool
     scope: SCOPE,
     include_granted_scopes: 'true',
   });
-  if (silent) params.set('prompt', 'none');
+  // The window always shows the account chooser: the doc may belong to a different account.
+  params.set('prompt', silent ? 'none' : 'select_account');
   return `${AUTH_URL}?${params}`;
 }
 
@@ -52,6 +53,7 @@ export function isFresh(t: Token | undefined, now: number): t is Token {
 // ------------------------------------------------------------------ Chrome side
 
 const STORE_KEY = 'googleToken';
+const CHOOSE_KEY = 'chooseAccount';
 
 function withTimeout<T>(p: Promise<T>, ms: number): Promise<T> {
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -70,18 +72,21 @@ async function runFlow(clientId: string, interactive: boolean): Promise<Token> {
   return parseRedirect(result, Date.now());
 }
 
-/** A valid access token: cached, then silent sign-in, then the sign-in window. */
+/** A valid access token: cached, then silent sign-in (unless the last account was rejected), then the sign-in window. */
 export async function getToken(clientId: string): Promise<string> {
   if (!clientId) throw new Error('Buzzword isn’t set up for Google sign-in yet (no OAuth client ID in this build).');
   const cached = (await chrome.storage.session.get(STORE_KEY))[STORE_KEY] as Token | undefined;
   if (isFresh(cached, Date.now())) return cached.token;
 
   let fresh: Token | undefined;
-  try {
-    console.log('Buzzword: trying silent sign-in…');
-    fresh = await runFlow(clientId, false);
-  } catch (err) {
-    console.log('Buzzword: silent sign-in did not work, opening the sign-in window:', err instanceof Error ? err.message : err);
+  const mustChoose = !!(await chrome.storage.session.get(CHOOSE_KEY))[CHOOSE_KEY];
+  if (!mustChoose) {
+    try {
+      console.log('Buzzword: trying silent sign-in…');
+      fresh = await runFlow(clientId, false);
+    } catch (err) {
+      console.log('Buzzword: silent sign-in did not work, opening the sign-in window:', err instanceof Error ? err.message : err);
+    }
   }
   if (!fresh) {
     try {
@@ -97,10 +102,20 @@ export async function getToken(clientId: string): Promise<string> {
   }
   console.log('Buzzword: signed in.');
   await chrome.storage.session.set({ [STORE_KEY]: fresh });
+  await chrome.storage.session.remove(CHOOSE_KEY);
   return fresh.token;
 }
 
 /** Forget the cached token, for example after the Docs API says it's no longer valid. */
 export async function clearToken(): Promise<void> {
   await chrome.storage.session.remove(STORE_KEY);
+}
+
+/**
+ * The doc isn't open to this account. Forget the token, and let the reporter pick another
+ * account next time (silent sign-in could bring the same account straight back).
+ */
+export async function rejectAccount(): Promise<void> {
+  await clearToken();
+  await chrome.storage.session.set({ [CHOOSE_KEY]: true });
 }

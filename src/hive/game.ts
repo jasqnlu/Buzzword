@@ -1,6 +1,6 @@
 // The rules of the Hive game. Pure functions: no Chrome APIs, no DOM.
 
-import type { FlagEntry, FlaggedMap, HiveState, Level, RuleProgress, Streak } from './types';
+import { ALL_MODES, DEFAULT_PREFS, ROUND_SIZES, type FlagEntry, type FlaggedMap, type GamePrefs, type HiveState, type Level, type RuleProgress, type Streak } from './types';
 
 export function emptyState(): HiveState {
   return { version: 1, sound: true, honey: 0, streak: { days: 0 }, rules: {} };
@@ -9,6 +9,16 @@ export function emptyState(): HiveState {
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const isDay = (v: unknown): v is string => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v);
 const isCount = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v) && v >= 0;
+
+function sanitizePrefs(raw: Record<string, unknown>): GamePrefs {
+  const modes = ALL_MODES.filter((m) => Array.isArray(raw.modes) && raw.modes.includes(m));
+  return {
+    style: raw.style === 'swarm' || raw.style === 'story' ? raw.style : 'mix',
+    modes: modes.length ? modes : DEFAULT_PREFS.modes,
+    timed: raw.timed === true,
+    size: ROUND_SIZES.find((n) => n === raw.size) ?? DEFAULT_PREFS.size,
+  };
+}
 
 /** Whatever was in storage, a valid state. Unknown rules and bad values are dropped. */
 export function sanitizeState(raw: unknown, ruleIds: string[]): HiveState {
@@ -35,6 +45,8 @@ export function sanitizeState(raw: unknown, ruleIds: string[]): HiveState {
     honey: isCount(raw.honey) ? Math.floor(raw.honey) : 0,
     streak,
     rules,
+    ...(isCount(raw.best) && raw.best > 0 ? { best: Math.floor(raw.best) } : {}),
+    ...(isObject(raw.prefs) ? { prefs: sanitizePrefs(raw.prefs) } : {}),
   };
 }
 
@@ -81,9 +93,9 @@ export function updateStreak(s: Streak, day: string): Streak {
   return { days: 1, lastDay: day };
 }
 
-/** Honey for one right answer: 10 picked, 20 typed, doubled from the third right answer in a row. */
-export function answerHoney(kind: 'pick' | 'typed', inRoundStreak: number): number {
-  const base = kind === 'typed' ? 20 : 10;
+/** Honey for one right answer: 10 picked, 20 typed, 30 found and retyped in a whole sentence, doubled from the third right answer in a row. */
+export function answerHoney(kind: 'pick' | 'typed' | 'rewrite', inRoundStreak: number): number {
+  const base = { pick: 10, typed: 20, rewrite: 30 }[kind];
   return inRoundStreak >= 3 ? base * 2 : base;
 }
 
@@ -108,7 +120,8 @@ export function mergeStates(stored: HiveState, mine: HiveState): HiveState {
   const a = stored.streak;
   const b = mine.streak;
   const streak = (a.lastDay ?? '') > (b.lastDay ?? '') || (a.lastDay === b.lastDay && a.days > b.days) ? a : b;
-  return { version: 1, sound: mine.sound, honey: Math.max(stored.honey, mine.honey), streak, rules };
+  const best = Math.max(stored.best ?? 0, mine.best ?? 0);
+  return { version: 1, sound: mine.sound, honey: Math.max(stored.honey, mine.honey), streak, rules, ...(best ? { best } : {}), ...(mine.prefs ?? stored.prefs ? { prefs: mine.prefs ?? stored.prefs } : {}) };
 }
 
 export function masteredCount(state: HiveState): number {

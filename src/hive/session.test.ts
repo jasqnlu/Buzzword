@@ -39,3 +39,19 @@ it('a wrong answer drains a full cell', () => {
 it('finishRound moves the day streak', () => {
   expect(finishRound(emptyState(), '2026-12-01').streak).toEqual({ days: 1, lastDay: '2026-12-01' });
 });
+
+it('grades a whole retyped sentence and pays more for it', () => {
+  const rq: RoundQuestion = { ...two, mode: 'rewrite' };
+  const good = answerQuestion(emptyState(), rq, ['The rally is on Nov. 5 at 3 p.m.'], ctx).outcome;
+  expect(good.correct).toBe(true);
+  expect(good.honey).toBe(60);
+  const half = answerQuestion(emptyState(), rq, ['The rally is on Nov. 5 at 3:00 pm.'], ctx).outcome;
+  expect(half.slots.map((s) => s.correct)).toEqual([true, false]);
+  expect(answerQuestion(emptyState(), rq, ['Something else.'], ctx).outcome.correct).toBe(false);
+});
+it('mistakes against the Deadline clock don’t drain cells', () => {
+  const start = { ...emptyState(), rules: { 'ap.times': { level: 3 as const }, 'ap.date-ordinal': { level: 1 as const } } };
+  const { state } = answerQuestion(start, two, ['Nov. 5', '3pm'], { ...ctx, noDrain: true });
+  expect(state.rules['ap.times'].level).toBe(3);
+  expect(state.rules['ap.date-ordinal'].level).toBe(2);
+});

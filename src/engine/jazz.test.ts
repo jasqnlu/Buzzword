@@ -9,10 +9,13 @@ it('jazz draft: finds the real issues and nothing else', () => {
   expect(found).toEqual([
     'ap.time-no-ampm | 8:30 -> (flag)',
     'ap.times | 6pm. -> 6 p.m.',
+    'house.group-it | their -> its',
     'house.more-than | over  -> more than ',
     'ap.ellipsis | … ->  ... ',
+    'ap.job-titles | Host -> host',
     'house.school-name | Burlingame High School -> Burlingame',
     'ap.ellipsis | … ->  ... ',
+    'ap.small-numbers | 3 -> three',
     'ap.ellipsis | … ->  ... ',
   ]);
 });

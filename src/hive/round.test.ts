@@ -1,11 +1,15 @@
 import { expect, it } from 'vitest';
-import { RULE_INFO } from '../engine/engine';
+import { QUIZ_INFO } from '../engine/engine';
+import { check } from '../engine/engine';
 import { DEFAULT_SETTINGS } from '../engine/types';
+import { fillSentence, gradeSlot } from './grade';
+import { extractValues } from './rewrite';
+import { ALL_MODES, ROUND_SIZES } from './types';
 import { emptyState } from './game';
 import { seededRng } from './rng';
-import { buildRound, orderRules } from './round';
+import { buildRound, buildSwarm, orderRules } from './round';
 
-const ids = Object.keys(RULE_INFO);
+const ids = Object.keys(QUIZ_INFO);
 const base = { flagged: {}, ruleIds: ids, rng: seededRng(3), settings: DEFAULT_SETTINGS };
 
 it('puts draft mistakes first, newest first', () => {
@@ -73,4 +77,48 @@ it('rules already answered today wait behind empty cells, so a second round move
 it('empty cells come up in a varied order, not always the first rules', () => {
   const firsts = new Set(Array.from({ length: 8 }, (_, n) => buildRound({ ...base, rng: seededRng(n + 1), state: emptyState() })[0].targetRule));
   expect(firsts.size).toBeGreaterThan(2);
+});
+
+it('every round ends with typing, even for a brand-new player', () => {
+  for (let seed = 1; seed < 20; seed++) {
+    const modes = buildRound({ ...base, rng: seededRng(seed), state: emptyState(), ruleIds: ids.filter((id) => id !== 'house.one-space') }).map((q) => q.mode);
+    expect(modes.slice(-2).every((m) => m === 'type' || m === 'blanks')).toBe(true);
+    expect(modes).toContain('drag');
+  }
+});
+it('typed question types only: never choices or spacing questions', () => {
+  for (const size of [8, 40]) for (let seed = 1; seed < 8; seed++) {
+    const r = buildRound({ ...base, rng: seededRng(seed), state: emptyState(), modes: ['type', 'rewrite'], size });
+    expect(r).toHaveLength(size);
+    expect(r.some((q) => q.mode === 'pick' || q.mode === 'drag')).toBe(false);
+    expect(r.some((q) => q.targetRule === 'house.one-space')).toBe(false);
+  }
+});
+it('well-known rules get whole sentences with nothing marked', () => {
+  const state = { ...emptyState(), rules: Object.fromEntries(ids.map((id) => [id, { level: 2 as const }])) };
+  const modes = Array.from({ length: 10 }, (_, n) => buildRound({ ...base, rng: seededRng(n + 1), state }).map((q) => q.mode)).flat();
+  expect(modes).toContain('rewrite');
+});
+
+it('asks only the question types the player turned on', () => {
+  for (const mode of ALL_MODES) for (const size of ROUND_SIZES) {
+    const r = buildRound({ ...base, rng: seededRng(size), state: emptyState(), modes: [mode], size });
+    expect(r).toHaveLength(size);
+    expect([...new Set(r.map((q) => q.mode))]).toEqual([mode]);
+  }
+});
+it('swarm sentences have three or four different fixes the engine agrees with', () => {
+  for (const percentStyle of ['symbol', 'word'] as const) for (let seed = 1; seed <= 60; seed++) {
+    const settings = { ...DEFAULT_SETTINGS, percentStyle };
+    const q = buildSwarm({ rng: seededRng(seed), settings, modes: ['rewrite'], size: 1 })[0].question;
+    expect([3, 4]).toContain(q.slots.length);
+    expect(new Set(q.slots.map((s) => s.ruleId)).size).toBe(q.slots.length);
+    const right = fillSentence(q, []).text;
+    expect(check(right, { settings }).map((i) => `${i.ruleId} in ${right}`)).toEqual([]);
+    const wrong = fillSentence(q, q.slots.map((s) => s.wrong));
+    const found = check(wrong.text, { settings });
+    q.slots.forEach((s, i) => expect(found.some((f) => f.ruleId === s.ruleId && f.start < wrong.ranges[i][1] && wrong.ranges[i][0] < f.end), `${s.ruleId} in ${wrong.text}`).toBe(true));
+    const values = extractValues(q, right)!;
+    expect(q.slots.every((_, i) => gradeSlot(q, i, values[i], settings).correct), right).toBe(true);
+  }
 });

@@ -1,13 +1,15 @@
 // The Hive page (hive.html): loads progress, draws the board, and runs rounds.
 
-import { RULE_INFO } from '../engine/engine';
-import type { Settings } from '../engine/types';
+import { QUIZ_INFO } from '../engine/engine';
+import { DEFAULT_SETTINGS, type Settings } from '../engine/types';
 import { CELL_DEFS } from './art';
 import { boardView, esc, levelText, renderBoard } from './board';
+import { fitText, keepFitting } from './fit';
 import { mergeStates } from './game';
 import { createSounds } from './sound';
 import { chromeSync, loadHive, localKV, saveHive, type KeyValue } from './store';
-import type { FlaggedMap, HiveState } from './types';
+import { changePrefs, renderControls } from './controls';
+import { DEFAULT_PREFS, type FlaggedMap, type GamePrefs, type HiveState } from './types';
 
 export interface HiveApp {
   root: HTMLElement;
@@ -21,12 +23,12 @@ export interface HiveApp {
   showBoard(changed?: string[]): void;
 }
 
-type StartRound = (app: HiveApp, focusRule?: string) => void;
+type StartRound = (app: HiveApp, focusRule?: string, prefs?: GamePrefs) => void;
 let startRound: StartRound = () => undefined;
 /** play.ts plugs the round screen in here. */
 export function setRoundStarter(fn: StartRound) { startRound = fn; }
 
-const ruleIds = Object.keys(RULE_INFO);
+const ruleIds = Object.keys(QUIZ_INFO);
 const hasChromeStorage = typeof chrome !== 'undefined' && !!chrome.storage?.sync;
 
 export async function boot(root: HTMLElement): Promise<void> {
@@ -37,7 +39,7 @@ export async function boot(root: HTMLElement): Promise<void> {
     kv,
     state: loaded?.state ?? (await import('./game')).emptyState(),
     flagged: loaded?.flagged ?? {},
-    settings: loaded?.settings ?? { percentStyle: 'word', fillerStyle: 'delete' },
+    settings: loaded?.settings ?? { ...DEFAULT_SETTINGS },
     sounds: createSounds(loaded?.state.sound ?? true),
     async save() {
       try {
@@ -52,12 +54,14 @@ export async function boot(root: HTMLElement): Promise<void> {
     },
     showBoard(changed = []) {
       root.innerHTML = renderBoard(boardView(app.state, app.flagged));
+      fitText(root);
       for (const id of changed) root.querySelector(`[data-rule="${CSS.escape(id)}"]`)?.classList.add('just-filled');
       if (changed.length) root.querySelector('.fly-1')?.classList.add('is-celebrating');
     },
   };
 
   document.body.insertAdjacentHTML('afterbegin', CELL_DEFS);
+  keepFitting(root);
   root.addEventListener('click', (event) => {
     const el = (event.target as HTMLElement).closest<HTMLElement>('[data-act], [data-rule]');
     if (!el) return;
@@ -71,7 +75,7 @@ export async function boot(root: HTMLElement): Promise<void> {
       app.sounds.play('drop');
       void app.save();
     } else if (act === 'play') {
-      startRound(app);
+      startRound(app, undefined, app.state.prefs ?? DEFAULT_PREFS);
     } else if (act === 'practice') {
       closeSheet();
       startRound(app, el.dataset.target);
@@ -81,10 +85,19 @@ export async function boot(root: HTMLElement): Promise<void> {
       openSheet(el.dataset.rule);
     }
   });
+  root.addEventListener('change', (event) => {
+    const input = event.target as HTMLInputElement;
+    const setup = input.closest('.setup');
+    if (!setup) return;
+    app.state = { ...app.state, prefs: changePrefs(app.state.prefs ?? DEFAULT_PREFS, input.name, input.value) };
+    setup.outerHTML = renderControls(app.state.prefs);
+    root.querySelector<HTMLElement>(`.setup input[name="${input.name}"][value="${CSS.escape(input.value)}"]`)?.focus();
+    void app.save();
+  });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeSheet(); });
 
   function openSheet(ruleId: string) {
-    const info = RULE_INFO[ruleId];
+    const info = QUIZ_INFO[ruleId];
     if (!info) return;
     closeSheet();
     const level = app.state.rules[ruleId]?.level ?? 0;
@@ -107,6 +120,6 @@ export async function boot(root: HTMLElement): Promise<void> {
   }
 
   const focus = new URLSearchParams(location.search).get('rule');
-  if (focus && RULE_INFO[focus]) startRound(app, focus);
+  if (focus && QUIZ_INFO[focus]) startRound(app, focus);
   else app.showBoard();
 }

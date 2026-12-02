@@ -11,13 +11,14 @@ Tiers: **Safe** = pattern rule, automatic suggestion OK · **Sidebar** = flag on
 
 | Topic | The B guide | Current AP (checked Nov. 23) | Recommendation |
 |---|---|---|---|
-| **Percent** | Word: `16 percent`, never `%`. The guide says this *is* AP style. | `%` sign since **2019**. | The guide is out of date, not a deliberate choice. **EIC must pick.** This flips MVP rule 4's direction. |
+| **Percent** | Word: `16 percent`, never `%`. The guide says this *is* AP style. | `%` sign since **2019**. | **Decided Nov. 30: the % sign is the default.** The word form is still a setting. |
 | **over / more than** | `more than` with numbers | `over` is fine (since 2014) | Keep the house rule: it's an explicit choice, and an easy safe rule. |
+| **Day of the week with a date** | Never together. | Fine. | **Decided Dec. 1: keep both.** Buzzword doesn't flag or teach against it. |
 | **Midnight** | 12 a.m. → `midnight` | Avoid `midnight` when the day is unclear | House wins, so `12 a.m. → midnight` becomes **safe** again. |
 | **Year in dates** | Omit if within 12 months of publication | Omit if in the current year | House wins. Context rule (needs the publish date). |
 | **Dr.** | Medical doctors only | Medical, dental, optometry, osteopathic, podiatry and veterinary doctors | Minor. Follow AP, or confirm with the EIC. |
 
-Agrees with AP (verified): `adviser`, `website`, `email`, contractions, no serial comma, a.m./p.m., ages, month abbreviations. Nice memory aid from the guide: *abbreviate months longer than five letters*. That gives exactly AP's list.
+Agrees with AP (verified): `adviser`, `website`, `email`, contractions, a.m./p.m., ages, month abbreviations. Nice memory aid from the guide: *abbreviate months longer than five letters*. That gives exactly AP's list.
 
 ---
 
@@ -44,7 +45,6 @@ These are cheap, almost always wrong when they match, and they come up a lot in 
 | `house.ucsc` | `UCSC` → `UC Santa Cruz` | |
 | `house.more-than` | `over 20` → `more than 20` (over + figure) | Test against sports scores (`a 3-2 win over Aragon` has no figure after `over`) |
 | `house.midnight-noon` | `12 a.m.` → `midnight`, `12 p.m.` → `noon`, `12 noon` → `noon` | Replaces AP rule 6 |
-| `house.weekday-with-date` | `Tuesday, Sept. 5` → `Sept. 5` | Drop the weekday |
 
 ## Sidebar flags (Buzzword spots it, a human fixes it)
 
@@ -91,3 +91,5 @@ These are cheap, almost always wrong when they match, and they come up a lot in 
 ## Effect on the MVP
 
 The spec's MVP is 10 AP rules. The guide adds about 18 safe rules that are cheaper than most AP rules and fire more often in student drafts (said-verbs, punctuation inside quotes, grade names, double spaces). Suggested MVP: the AP rules that survived the check, plus the safe house rules above. The architecture already supports this with two rule packs, `ap` and `house`. Where both packs have a rule for the same thing, the `house` rule replaces the `ap` one (percent, midnight).
+
+**Oxford comma (decided Nov. 30, 2026):** The B uses it (`house.oxford-comma`, alert). This replaces `No Oxford commas` in the Nov. 23 guide copy, and differs from AP.

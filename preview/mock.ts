@@ -8,6 +8,7 @@ import type { DocsDocument, DocsStructuralElement } from '../src/server/flatten'
 import { EMPTY_STORE, collectSuggestionIds, finishCheck, planCheck, type DocStore } from '../src/server/plan';
 import { addFlags, localKV } from '../src/hive/store';
 import type { CardIssue, CheckMode } from '../src/shared/types';
+import { storedSettings } from '../src/shared/settings';
 import { createLauncher } from '../src/extension/launcher';
 
 declare const BEE_CSS: string;
@@ -181,7 +182,7 @@ const server: Record<string, (...args: any[]) => unknown> = {
   hasSelection: () => storySelection() !== null,
   saveSettings: (s: Settings) => {
     model.settings = { ...model.settings, ...s };
-    void localKV().set('settings', model.settings).catch(() => undefined);
+    void localKV().set('settings', storedSettings(model.settings)).catch(() => undefined);
     return model.settings;
   },
   openHive: (ruleId?: string) => { window.open(ruleId ? `hive.html?rule=${encodeURIComponent(ruleId)}` : 'hive.html', '_blank'); },

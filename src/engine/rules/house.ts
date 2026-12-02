@@ -2,7 +2,7 @@
 // House rules win over AP where they differ.
 
 import type { Hit, Rule } from '../types';
-import { MONTH_ALIASES, WEEKDAYS, capitalize, changed, fixPeriods, matchCase, regexHits } from './helpers';
+import { capitalize, changed, fixPeriods, matchCase, regexHits } from './helpers';
 
 const hit = (m: RegExpExecArray, extra: Partial<Hit> = {}): Hit => ({ start: m.index, end: m.index + m[0].length, ...extra });
 
@@ -175,7 +175,7 @@ export const houseBlueDevils: Rule = {
 const SPORTS = 'basketball|soccer|volleyball|tennis|golf|water[ \\u00a0]polo|swim(?:ming)?|cross[ \\u00a0]country|track|lacrosse|wrestling|badminton|softball|baseball|field[ \\u00a0]hockey|flag[ \\u00a0]football|football|diving|team|teams|varsity|JV';
 export const houseMensWomens: Rule = {
   id: 'house.mens-womens', pack: 'house', category: 'Sports', title: 'Men’s and women’s',
-  safe: true, inQuotes: 'skip',
+  safe: false, inQuotes: 'skip',
   reason: 'Teams are men’s and women’s, not boys and girls.',
   why: 'Write women’s soccer, not girls soccer. Don’t forget the apostrophe.',
   find(ctx) {
@@ -314,24 +314,12 @@ export const houseStutter: Rule = {
 
 export const houseMoreThan: Rule = {
   id: 'house.more-than', pack: 'house', category: 'Numbers', title: '“More than” with numbers',
-  safe: true, inQuotes: 'skip',
+  safe: false, inQuotes: 'skip',
   reason: 'Use more than, not over, with numbers.',
   why: 'Write the team won more than 20 games. Over is for places: the ball flew over the fence.',
   find(ctx) {
     return regexHits(ctx, /\b([Oo])ver[ \u00a0]+(?=\$?\d|(?:two|three|four|five|six|seven|eight|nine|ten|a dozen|a hundred|a thousand)\b)(?!\d+[-–]\d)/g, (m) =>
       hit(m, { replacement: `${m[1] === 'O' ? 'M' : 'm'}ore than ` }));
-  },
-};
-
-const monthNames = Object.keys(MONTH_ALIASES).join('|');
-export const houseWeekdayDate: Rule = {
-  id: 'house.weekday-with-date', pack: 'house', category: 'Dates', title: 'Day and date together',
-  safe: true, inQuotes: 'skip',
-  reason: 'Don’t use a day of the week with a date.',
-  why: 'Write on Sept. 5, not on Tuesday, Sept. 5.',
-  find(ctx) {
-    const re = new RegExp(`\\b(${WEEKDAYS.join('|')}),?[ \\u00a0]+(?=(?:${monthNames})\\.?[ \\u00a0]+\\d)`, 'g');
-    return regexHits(ctx, re, (m) => hit(m, { replacement: '' }));
   },
 };
 
@@ -398,5 +386,5 @@ export const HOUSE_RULES: Rule[] = [
   houseGrades, houseVicePrincipal, houseAdviser, houseWebsite, houseUCSC, houseHonorifics, houseDoctor,
   houseSchoolName, houseRoom, houseJV, houseCoach, houseBlueDevils, houseMensWomens, houseRecords,
   houseSaidVerbs, houseSaidOrder, housePunctInsideQuotes, houseFillers, houseStutter, houseMoreThan,
-  houseWeekdayDate, houseDecades, houseAcronymPlural, houseNumeralStart, houseOneSpace, houseExclamation,
+  houseDecades, houseAcronymPlural, houseNumeralStart, houseOneSpace, houseExclamation,
 ];

@@ -9,7 +9,6 @@ it('sample draft: shows a spread of rules', () => {
   const found = check(SAMPLE_DRAFT).map((i) => `${i.ruleId} | ${i.original} -> ${i.replacement ?? '(flag)'}`);
   expect(found).toEqual([
     'house.room-number | Room 112 -> (flag)',
-    'house.weekday-with-date | Saturday,  -> ',
     'ap.date-ordinal | Nov. 15th -> Nov. 15',
     'house.more-than | Over  -> More than ',
     'ap.times | 6:00 pm -> 6 p.m.',

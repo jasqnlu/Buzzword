@@ -3,7 +3,7 @@
 :root {
   --ink: #2b1d00;
   --brown: #6b4e00;
-  --amber: #8a5a00;
+  --amber: #6b4500;
   --red: #e0262d;
   --red-ink: #b81d23;
   --honey-1: #f59e0b;
@@ -30,13 +30,24 @@ button { font: inherit; color: inherit; }
   background: #fff; border: 2px solid var(--ink); border-radius: 999px; padding: 5px 12px;
   font-weight: 800; font-size: 13px; box-shadow: 2px 2px 0 rgba(0, 0, 0, .15);
 }
-.chip.hot { background: var(--red); color: #fff; }
+.chip.hot { background: var(--honey-2); color: var(--ink); }
 .chip-btn { cursor: pointer; min-width: 44px; }
 .save-note { background: #fff; border: 2px solid var(--red); border-radius: 8px; padding: 8px 12px; font-weight: 700; color: var(--red-ink); }
 
+/* ------------------------------------------------------------ hero: title, progress, game setup */
+
+.hero {
+  position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 132px; gap: 14px 28px; align-items: center;
+  grid-template-areas: "top side" "games side";
+}
+.hero .top { grid-area: top; align-self: start; }
+.hero .title { font-size: 44px; line-height: 1.05; }
+.side { grid-area: side; align-self: start; }
+
 /* ------------------------------------------------------------ board */
 
-.board { position: relative; display: grid; grid-template-columns: 1fr 170px; gap: 18px; margin-top: 18px; }
+.board { position: relative; margin-top: 30px; }
+.board-lead { position: relative; margin: 0 0 14px; font-weight: 600; font-size: 13px; color: var(--brown); }
 .trails { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .trails path { fill: none; stroke: var(--brown); stroke-width: 2; stroke-dasharray: 2 7; stroke-linecap: round; opacity: .45; }
 .combs { display: flex; flex-wrap: wrap; gap: 10px 26px; position: relative; }
@@ -53,25 +64,26 @@ button { font: inherit; color: inherit; }
 .cell:nth-child(even) { margin-top: calc(var(--cell) * 0.86); }
 .cell:hover { transform: scale(1.06); z-index: 1; }
 .cell-art { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-.cell-art.is-glowing { filter: drop-shadow(0 0 5px var(--red)) drop-shadow(0 0 2px var(--red)); }
+.cell-art.is-glowing { filter: drop-shadow(0 0 3px var(--red)) drop-shadow(0 0 2px var(--red)); }
 .cell-title {
   position: absolute; left: 14%; right: 14%; top: 30%; bottom: 30%;
   display: flex; align-items: center; justify-content: center; text-align: center;
   font-weight: 800; font-size: 11.5px; line-height: 1.15; color: #5a3500; pointer-events: none;
 }
-.cell.level-0 .cell-title, .cell.level-1 .cell-title { color: #8a6a1a; }
+.cell.level-0 .cell-title { color: #8a6a1a; }
 
-.side { display: flex; flex-direction: column; align-items: center; gap: 10px; position: sticky; top: 16px; align-self: start; }
-.jar { width: 150px; height: auto; font-family: 'Libre Franklin', Arial, sans-serif; }
-.glow-note { margin: 0; font-weight: 800; font-size: 12px; color: #8a1d22; text-align: center; }
+.jar { display: block; width: 100%; height: auto; font-family: 'Libre Franklin', Arial, sans-serif; }
+.glow-note { font-weight: 800; color: #8a1d22; margin-left: 10px; }
 
-/* Bees buzzing around */
+/* Bees buzzing around, kept off the cells so they never cover a rule's name */
 .bee.fly { position: absolute; width: 64px; height: auto; pointer-events: none; z-index: 2; }
-.fly-1 { left: 32%; top: 58%; }
-.fly-2 { right: 176px; top: -34px; width: 52px; transform: scaleX(-1); }
-.fly-3 { left: 6%; bottom: -14px; width: 44px; }
+.fly-1 { left: 208px; top: -14px; }
+.fly-2 { right: 40px; top: 38%; width: 52px; transform: scaleX(-1); }
+.fly-3 { right: 130px; bottom: 60px; width: 44px; }
 
-.play-row { display: flex; align-items: center; gap: 12px; margin-top: 18px; flex-wrap: wrap; }
+/* The game setup (controls.ts) sits here; its own styles are in modes.css. */
+.play-row { grid-area: games; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; min-width: 0; }
+.play-row .note { font-size: 13px; }
 .play {
   background: var(--red); color: #fff; border: 2.5px solid var(--ink); border-radius: 999px; padding: 11px 22px;
   font-weight: 900; font-size: 15px; box-shadow: 3px 3px 0 rgba(0, 0, 0, .2); cursor: pointer;
@@ -115,7 +127,7 @@ button { font: inherit; color: inherit; }
 .blank.armed { outline: 3px solid var(--honey-1); }
 .blank.right { border-color: #2f8a3a; background: #e3f6e5; }
 .blank.wrong { border-color: var(--red); background: #fde4e4; }
-input.blank { width: auto; min-width: 9ch; field-sizing: content; }
+input.blank { width: auto; max-width: 100%; min-width: 9ch; field-sizing: content; }
 .space { color: #b0891a; }
 
 .hexes { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; margin-top: 18px; }
@@ -124,13 +136,18 @@ input.blank { width: auto; min-width: 9ch; field-sizing: content; }
   font-weight: 800; font-size: 16px; color: #8a6a1a; transition: transform .12s ease;
 }
 .hex:hover, .hex:focus-visible { transform: scale(1.05); }
-.hex span { position: absolute; inset: 30% 12%; display: flex; align-items: center; justify-content: center; text-align: center; line-height: 1.2; }
-.hex.chosen span, .hex.right span { color: #5a3500; }
+.hexes.big .hex { width: 172px; height: 198px; }
+/* Only the direct child: the space dots inside it are spans too. */
+.hex > .hex-text { position: absolute; inset: 27% 9%; display: flex; align-items: center; justify-content: center; text-align: center; line-height: 1.2; }
+.hex-text > span { max-width: 100%; }
+.hex .space { color: var(--red-ink); font-size: 1.35em; line-height: 0; letter-spacing: 2px; }
+.hex.chosen .hex-text, .hex.right .hex-text { color: #5a3500; }
 .hex.wrong .cell-art { filter: drop-shadow(0 0 4px var(--red)); }
 .hex.right .cell-art { filter: drop-shadow(0 0 4px #2f8a3a); }
 
 .tray { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 18px; min-height: 52px; }
 .chip-drop {
+  max-width: 100%;
   touch-action: none; user-select: none; cursor: grab; border: 2px solid var(--ink); border-radius: 999px;
   padding: 8px 16px; font-weight: 800; font-size: 15px;
   background: linear-gradient(180deg, #ffd25a, #f5a524); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .6), 2px 2px 0 rgba(0, 0, 0, .15);
@@ -157,17 +174,26 @@ input.blank { width: auto; min-width: 9ch; field-sizing: content; }
   .bee.is-celebrating { animation: celebrate 1.4s ease-in-out 2; }
 }
 @keyframes hover-float { 50% { translate: 6px -12px; rotate: 4deg; } }
-@keyframes glow-pulse { 50% { filter: drop-shadow(0 0 9px var(--red)) drop-shadow(0 0 3px var(--red)); } }
+@keyframes glow-pulse { 50% { filter: drop-shadow(0 0 6px var(--red)) drop-shadow(0 0 3px var(--red)); } }
 @keyframes rise { from { clip-path: inset(100% 0 0 0); } to { clip-path: inset(0 0 0 0); } }
 @keyframes celebrate { 30% { translate: 30px -40px; rotate: -12deg; } 60% { translate: -20px -20px; rotate: 10deg; } }
 
 /* ------------------------------------------------------------ small screens */
 
+@media (max-width: 1080px) {
+  .fly-2, .trails { display: none; } /* no empty margin for them here */
+  .fly-3 { right: 8px; bottom: -34px; }
+}
 @media (max-width: 720px) {
   :root { --cell: 78px; }
-  .board { grid-template-columns: 1fr; }
-  .side { position: static; flex-direction: row; }
-  .jar { width: 110px; }
-  .fly-2 { right: 8px; }
+  .hero { grid-template-columns: minmax(0, 1fr) 84px; gap: 14px 16px; grid-template-areas: "top side" "games games"; }
+  .hero .title { font-size: 36px; }
+  .hero .chips { margin-left: 0; flex-wrap: wrap; }
+  .bee.fly-1 { left: 172px; top: -14px; width: 52px; }
+  .cell-title { left: 8%; right: 8%; font-size: 10.5px; }
   .question { font-size: 18px; }
+}
+@media (max-width: 480px) {
+  .bee.fly-1 { left: 160px; width: 40px; }
+  .glow-note { display: block; margin: 2px 0 0; }
 }

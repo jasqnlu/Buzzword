@@ -22,14 +22,14 @@ export type Category =
   | 'Sports';
 
 export interface Settings {
-  /** The B guide says "45 percent"; AP (since 2019) says "45%". */
+  /** AP (since 2019) says "45%" and is the default; The B's older guide says "45 percent". */
   percentStyle: 'word' | 'symbol';
   /** House style deletes fillers; AP replaces them with an ellipsis. */
   fillerStyle: 'delete' | 'ellipsis';
 }
 
 export const DEFAULT_SETTINGS: Settings = {
-  percentStyle: 'word',
+  percentStyle: 'symbol',
   fillerStyle: 'delete',
 };
 
@@ -41,6 +41,8 @@ export interface Hit {
   replacement?: string;
   /** Override the rule's id (one matcher can report several related rules). */
   ruleId?: string;
+  /** The rule isn't sure about this one: show a card, never a suggestion. */
+  uncertain?: boolean;
   /** Extra hint for sidebar-only flags, e.g. "Add a.m. or p.m." */
   hint?: string;
 }
@@ -58,6 +60,8 @@ export interface RuleInfo {
   reason: string;
   /** Two or three lines with an example, shown under "Why?". */
   why: string;
+  /** false = the Hive doesn't teach it. */
+  quiz?: false;
   /** Higher wins when two matches overlap with the same length. */
   priority?: number;
 }
@@ -81,6 +85,8 @@ export interface Issue {
   original: string;
   replacement: string | null;
   hint?: string;
+  /** false = the Hive has no questions for this rule yet. */
+  quiz?: false;
   inQuote: boolean;
 }
 

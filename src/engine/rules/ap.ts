@@ -72,7 +72,7 @@ export const apPercent: Rule = {
   id: 'ap.percent', pack: 'ap', category: 'Numbers', title: 'Percent',
   safe: true, inQuotes: 'apply',
   reason: 'Write percentages one consistent way.',
-  why: 'The B’s guide uses the word: 45 percent. (AP switched to the % sign in 2019. Your editor can change this in settings.) At the start of a sentence, spell out both: Forty-five percent.',
+  why: 'Put % right after the number, with no space: 45%. Below 1, start with a zero: 0.6%. At the start of a sentence, spell out both: Forty-five percent. (Your editor can switch to “45 percent” in settings.)',
   find(ctx, settings) {
     if (settings.percentStyle === 'word') {
       return [
@@ -81,9 +81,9 @@ export const apPercent: Rule = {
         ...regexHits(ctx, /\b([Pp])er cent\b/g, (m) => changed(m.index, m[0], `${m[1]}ercent`)),
       ];
     }
-    return regexHits(ctx, /(\d[\d,]*(?:\.\d+)?)[ \u00a0]?(?:percent|per cent)\b/g, (m) => {
+    return regexHits(ctx, /(?<![\d.,])((?:\d[\d,]*)?(?:\.\d+)|\d[\d,]*)[ \u00a0]?(?:%|(?:percent|per cent)\b)/g, (m) => {
       if (ctx.isSentenceStart(m.index)) return null; // spell out instead; the numeral-start rule flags it
-      return changed(m.index, m[0], `${m[1]}%`);
+      return changed(m.index, m[0], `${m[1].startsWith('.') ? '0' : ''}${m[1]}%`);
     });
   },
 };
@@ -203,7 +203,8 @@ export const apStates: Rule = {
     return regexHits(ctx, STATE_RE, (m) => {
       const abbr = m[2];
       // "State not needed" removes these instead (outside quotes, where it applies).
-      if (stateNotNeeded(m[1], STATE_LOOKUP[abbr]) && !stateIsPartOfSomethingElse(ctx, m.index + m[0].length, abbr)
+      const city = ctx.text.slice(Math.max(0, m.index - 4), m.index) === 'St. ' ? `St. ${m[1]}` : m[1];
+      if (stateNotNeeded(city, STATE_LOOKUP[abbr]) && !stateIsPartOfSomethingElse(ctx, m.index + m[0].length, abbr)
         && !ctx.inQuote(m.index)) return null;
       const start = m.index + m[0].length - abbr.length;
       return fixPeriods(ctx, { start, end: start + abbr.length, replacement: STATE_LOOKUP[abbr] });
@@ -268,7 +269,7 @@ const NOT_NEEDED_RE = new RegExp(
 
 export const apStateNotNeeded: Rule = {
   id: 'ap.state-not-needed', pack: 'ap', category: 'Places', title: 'State not needed',
-  safe: true, inQuotes: 'skip',
+  safe: false, inQuotes: 'skip',
   reason: 'Leave out the state for California places and big cities readers already know.',
   why: 'Our readers know Santa Clara is in California, so write “in Santa Clara,” not “in Santa Clara, Calif.” The same goes for big cities like Chicago or Seattle. Other places keep the state, spelled out: Reno, Nevada.',
   find(ctx) {

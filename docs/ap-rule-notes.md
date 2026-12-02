@@ -94,3 +94,79 @@ AP's quotations entry says:
 - **Grades** (`grade, grader`): no hyphen in most cases: `fourth grade student`, `first grader` (2019 change).
 - **Millions** (`millions, billions, trillions`): `1.5 million`, not `1 1/2 million`. Keep the word in both halves of a range (`$2 million to $4 million`).
 - **Years** (`years`): leave out the year for dates in the current year. Include it, with commas, for other years.
+
+---
+
+## Added Nov. 30, 2026 (`src/engine/rules/ap-more.ts`)
+
+| Rule | Where it comes from | Type |
+|---|---|---|
+| `ap.small-numbers` | Notes above, checked against the 58th edition | Card |
+| `ap.serial-comma` | Removed Nov. 30: The B uses the Oxford comma (`house.oxford-comma`) | None |
+| `ap.millions` | Notes above, checked against the 58th edition | Suggestion |
+| `ap.grade-hyphen` | Notes above, checked against the 58th edition | Suggestion |
+| `ap.percent`: `%` is the default, with no space and a leading zero | Notes above, checked against the 58th edition | Suggestion |
+| `ap.childcare` | Poynter and PR Newswire reports on the 58th edition | Card until verified. **Verify** |
+| `ap.seasons` | PR Newswire report, longstanding rule | Card. **Verify** |
+| `ap.spelling` | `barbecue`, `farmers market`: PR Newswire. `all right`: ACES. The rest (`internet`, `cellphone`, `webpage`, `T-shirt`) were written from general knowledge of AP style | Card until verified. **Verify every entry** |
+
+**Not added, because only one report mentions them. Check these in the Stylebook:** `ceasefire` (one word as a noun), `fanbase`, `primetime`, `lipsync`, `jumpscare`, the spelling of `dox`, periods in bulleted lists, video game titles, and temperatures (figures except zero).
+
+---
+
+## Rules from public guides, added Nov. 30, 2026 (`src/engine/rules/guides.ts`)
+
+Written in our own words from public summaries. An editor then looked up the AP rules in the Stylebook by hand and reported the results on Nov. 30, 2026 (short notes below). All are alerts, because a pattern can't always tell a word from part of a name.
+
+Sources: **S** [SJSU Writing Center, AP Style, 2024](https://gcp-web.sjsu.edu/writingcenter/docs/handouts/AP%20Style-2024.pdf) (56th edition) · **K** [Kennesaw State Writing Center](https://campus.kennesaw.edu/current-students/academics/writing-center/resources/docs/style-specific/ap-general-rules.pdf) · **P9** [PR Newswire, Sept. 2026](https://mediablog.prnewswire.com/2026/09/09/ap-style-sept-2026/) · **P3** [March 2026](https://mediablog.prnewswire.com/2026/03/18/ap-style-march-2026) · **P12** [Dec. 2025](https://mediablog.prnewswire.com/2025/12/10/ap-style-december-2025) · **A** [ACES, April 2026](https://aceseditors.org/2026/04/24/ap-announces-stylebook-changes-healthcare-tops-list/) · **R** [PRSA, 2024](https://prsa.org/article/looking-at-the-latest-edition-of-the-ap-stylebook-ST-June24) · **B** The B's guide · **N** notes above · **G** general knowledge
+
+| Rule | Source | Look up |
+|---|---|---|
+| `ap.ages` | S, K, B, N | ages |
+| `ap.measurements` | S, K, N | dimensions, distances, temperatures |
+| `ap.yardage` | P9 (yard lines, gains); other nouns: G | football |
+| `ap.scores` | S (figures), P9 (hyphen) | scores |
+| `ap.rank` | [UAMS](https://communications.uams.edu/web/kb/ap-style/) and [NIU](https://web.news.niu.edu/?p=206) (`No. 1`); no `#`: G | No. |
+| `ap.no-en-dash` | S; spaced long dash: [Poynter, Jan. 2026](https://www.poynter.org/reporting-editing/2026/common-ap-style-mistakes-ren-laforme-rants/); `--`: G | dash, hyphen |
+| `ap.job-titles` | K, B, N; word list: G. Sources disagree on professor | titles |
+| `ap.title-after-name` | K, B, N | titles |
+| `ap.degrees` | P9 | academic degrees |
+| `ap.suicide` | P9 | suicide |
+| `ap.acronym-parens` | K (never), S (unless recognizable). Sources differ; The B keeps ASB | abbreviations and acronyms |
+| `ap.holidays` | P9, P3, P12; `daylight saving time`: S | each holiday |
+| `ap.last-next-day` | S | time element |
+| `ap.street-plural` | K | capitalization |
+| `ap.prefixes` | R, [Poynter 2024](https://poynter.org/?p=1108666), [NAB](https://nab.org/styleGuide/prefixes.asp); some listed words: G | prefixes |
+| `ap.sports-words` | P9, P3, P12. Kick off, play off and hand off stay two words as verbs; eSports is fine in formal names | each word |
+| `ap.tech-names` | S, P12; `iPad`/`iPhone`: S | each word |
+| `ap.ly-hyphen` | K, UAMS, [Missouri State](https://blogs.missouristate.edu/brand/2019/05/09/associated-press-style-guide-updates/) (adverbs); word list: G | hyphen |
+| `ap.comprise` | UAMS (active voice); A only says to keep the words apart | compose, comprise |
+| `ap.syllabuses` | P9 | syllabus |
+| `ap.principal` | P9 | principal, principle |
+| `house.class-names`, `house.who-that`, `house.group-it`, `house.mix-ups` | B | none needed; tried out as alerts first |
+
+**Also learned:** our stand-alone city list matches all 30 in S (56th edition). S supports `internet`; S and P12 support `smartphone`. Temperatures, listed above as not added, are now in `ap.measurements` as an alert.
+
+**Read but not used:** Purdue OWL (its notice forbids rewriting), Journalist's Resource (no-derivatives license), a 2014 high school sports guide (contradicts itself). Not read: Arkansas Pressbooks (refused automated reading), Auburn and Xavier (missing pages).
+
+**Independent check, Nov. 30, 2026:** a second Claude agent tested all 25 with about 340 sentences and re-read the sources. Its false alarms are now regression tests in `guides.test.ts`. Secondary sources aren't the Stylebook, so the hand lookups below matter more.
+
+### Hand lookups, reported Nov. 30, 2026
+
+All 24 listed rules were confirmed, including `ap.childcare`, `ap.seasons` and `ap.spelling`. Notes:
+
+- Temperatures: figures, but spell out zero.
+- Professor Emeritus is capitalized.
+- Degrees: better to say someone has a doctorate. Use Ph.D. sparingly.
+- Prefixes: keep the hyphen before a capital and with doubled prefixes. `reelect` is closed up.
+- Kickoff and playoff are nouns; kick off and play off are the verbs.
+- Comprise: active voice only.
+- Yard lines have no hyphen (`the 5 yard line`); gains do (`a 9-yard gain`). Looked up twice. P9 writes `5-yard line`, but the Stylebook lookup wins.
+- Hyphens: before a noun in ages and measurements (`a 6-foot man`), never with spaces around them, none after -ly adverbs.
+- Same vowel twice usually takes a hyphen (`anti-inflation`), but reelect, preeminent and cooperate are closed up.
+- Not checked by a rule: compound modifiers such as `small-business owner`, because a pattern can't tell which words go together.
+
+Also confirmed and added as alerts: `ap.underway`, `ap.premiere`, `ap.farther`, `ap.lay-lie`, `ap.company`, `ap.city-of`, `ap.brackets`, `ap.titled`, `ap.amid`.
+Not answered, so not added: `myself`, quotation marks around slang, how to write school years.
+
+Not in the Hive: `ap.suicide` (not a game topic), `ap.brackets` (the fix would change a quote) and the four `house.*` rules in that file (still being tried out).

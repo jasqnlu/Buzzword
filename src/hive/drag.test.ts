@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { RULE_INFO } from '../engine/engine';
+import { QUIZ_INFO } from '../engine/engine';
 import { DEFAULT_SETTINGS } from '../engine/types';
 import { dragChips, place, startPlacement, unplace } from './drag';
 import { emptyState } from './game';
@@ -25,7 +25,7 @@ it('moving a chip from one blank to another empties the first', () => {
 });
 it('drag chips include every answer and at least one decoy', () => {
   for (let seed = 1; seed < 15; seed++) {
-    const rq = buildRound({ state: emptyState(), flagged: {}, ruleIds: Object.keys(RULE_INFO), rng: seededRng(seed), settings: DEFAULT_SETTINGS })
+    const rq = buildRound({ state: emptyState(), flagged: {}, ruleIds: Object.keys(QUIZ_INFO), rng: seededRng(seed), settings: DEFAULT_SETTINGS })
       .find((q) => q.mode === 'drag')!;
     const chips = dragChips(rq, seededRng(1));
     for (const s of rq.question.slots) expect(chips).toContain(s.answers[0]);

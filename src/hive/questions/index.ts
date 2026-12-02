@@ -1,7 +1,9 @@
 // Every question source in the Hive. bank.test.ts checks each one against the real rule engine.
 
+import { AP_MORE_SOURCES } from './ap-more';
 import { COMBO_SOURCES } from './combos';
 import { DATE_SOURCES } from './dates';
+import { GUIDE_SOURCES } from './guides';
 import { NUMBER_SOURCES } from './numbers';
 import { PEOPLE_SOURCES } from './people';
 import { PLACE_SOURCES } from './places';
@@ -22,6 +24,8 @@ export const BANK: QuestionSource[] = [
   ...SPORT_SOURCES,
   ...QUOTE_SOURCES,
   ...PUNCTUATION_SOURCES,
+  ...AP_MORE_SOURCES,
+  ...GUIDE_SOURCES,
   ...COMBO_SOURCES,
 ];
 

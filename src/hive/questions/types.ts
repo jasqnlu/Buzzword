@@ -28,5 +28,5 @@ export interface QuestionSource {
   unflaggableOptions?: boolean;
 }
 
-/** How a question is asked: pick a hex, drag chips into blanks, type one fix, or fill several blanks. */
-export type QuestionMode = 'pick' | 'drag' | 'type' | 'blanks';
+/** How a question is asked: pick a hex, drag chips into blanks, type one fix, fill several blanks, or retype the whole sentence with nothing marked. */
+export type QuestionMode = 'pick' | 'drag' | 'type' | 'blanks' | 'rewrite';

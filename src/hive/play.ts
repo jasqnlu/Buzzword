@@ -1,39 +1,58 @@
 // The round screen: pick a hex, drag the honey, type the fix, or fill the blanks.
 
-import { RULE_INFO } from '../engine/engine';
+import { QUIZ_INFO } from '../engine/engine';
 import { cellSvg } from './art';
 import { chips, esc } from './board';
 import { dragChips, place, startPlacement, unplace, type Placement } from './drag';
 import { isGlowing, localDay } from './game';
+import { fillSentence } from './grade';
+import { activeModes } from './controls';
 import { setRoundStarter, type HiveApp } from './page';
+import { startCopyDesk } from './play-copydesk';
 import { seededRng, shuffle } from './rng';
-import { buildRound, type RoundQuestion } from './round';
+import { buildRound, buildSwarm, type RoundQuestion } from './round';
+import { fitText, longestWord } from './fit';
 import { answerQuestion, finishRound, type AnswerOutcome } from './session';
+import type { GamePrefs } from './types';
 
 const ASK: Record<RoundQuestion['mode'], string> = {
   pick: 'Pick the one in our style',
   drag: 'Drag the honey into the blanks',
   type: 'Type the fix',
   blanks: 'Fill in the blanks',
+  rewrite: 'Find the mistake and fix the sentence',
 };
 
 /** Show doubled spaces so spacing questions can be seen. */
 function show(text: string, ruleId: string): string {
   const safe = esc(text);
-  return ruleId === 'house.one-space' ? safe.replace(/ {2,}/g, (m) => `<span class="space" aria-label="${m.length} spaces">${'·'.repeat(m.length)}</span>`) : safe;
+  return ruleId === 'house.one-space' ? safe.replace(/ {2,}/g, (m) => `<span class="space" aria-label="${m.length} spaces">${'·'.repeat(m.length)}</span><wbr>`) : safe;
 }
 
-function startRound(app: HiveApp, focusRule?: string) {
+const DEADLINE_MS = 60_000;
+
+function startRound(app: HiveApp, focusRule?: string, prefs?: GamePrefs) {
+  if (prefs?.style === 'story') return startCopyDesk(app);
+  const timed = !!prefs?.timed;
+  const swarm = prefs?.style === 'swarm';
+  const size = timed ? 40 : prefs?.size;
+  const modes = prefs && activeModes(prefs);
   const { root } = app;
   const rng = seededRng(Date.now() >>> 0);
-  const round = buildRound({
-    state: app.state, flagged: app.flagged, ruleIds: Object.keys(RULE_INFO), rng, settings: app.settings, focusRule, day: localDay(new Date()),
+  const round = swarm ? buildSwarm({ rng, settings: app.settings, modes: modes!, size: size ?? 5 }) : buildRound({
+    state: app.state, flagged: app.flagged, ruleIds: Object.keys(QUIZ_INFO), rng, settings: app.settings, focusRule, day: localDay(new Date()),
+    modes, size,
   });
   const flaggedAtStart = new Set(round.filter((q) => isGlowing(app.flagged[q.targetRule], app.state.rules[q.targetRule])).map((q) => q.targetRule));
   const changed = new Set<string>();
   let index = 0;
   let streak = 0;
   let earned = 0;
+  let rightCount = 0;
+  // The clock stops while feedback is showing, so reading an explanation costs nothing.
+  let msLeft = DEADLINE_MS;
+  let lastTick = performance.now();
+  let over = false;
   let placement: Placement = startPlacement([], 0);
   let armed: string | null = null;
   let outcome: AnswerOutcome | null = null;
@@ -42,7 +61,9 @@ function startRound(app: HiveApp, focusRule?: string) {
   const rq = () => round[index];
 
   function sourceLine(q: RoundQuestion): string {
-    const title = esc(RULE_INFO[q.targetRule]?.title ?? '');
+    const title = esc(QUIZ_INFO[q.targetRule]?.title ?? '');
+    if (swarm) return `🎲 <b>Random swarm</b>: ${q.question.slots.length} fixes in one sentence`;
+    if (q.mode === 'rewrite' && !outcome) return 'Something here breaks our style. <b>Nothing is marked.</b>'; // don't give the rule away
     if (q.review) return `Review · <b>${title}</b>`;
     if (flaggedAtStart.has(q.targetRule)) return `From your draft · <b>${title}</b>`;
     if (focusRule) return `Practice · <b>${title}</b>`;
@@ -52,6 +73,7 @@ function startRound(app: HiveApp, focusRule?: string) {
   function slotHtml(q: RoundQuestion, i: number): string {
     const slot = q.question.slots[i];
     const result = outcome?.slots[i];
+    if (q.mode === 'rewrite') return outcome ? `<mark>${show(slot.wrong, slot.ruleId)}</mark>` : esc(slot.wrong);
     const mark = result ? (result.correct ? ' right' : ' wrong') : '';
     if (q.mode === 'pick' || q.mode === 'type') return `<mark>${show(slot.wrong, slot.ruleId)}</mark>`;
     if (q.mode === 'blanks') {
@@ -70,12 +92,16 @@ function startRound(app: HiveApp, focusRule?: string) {
     const slot = q.question.slots[0];
     if (q.mode === 'pick') {
       const choices = shuffle(rng, [slot.answers[0], ...slot.options.slice(0, 2)]);
-      return `<div class="hexes" role="group" aria-label="Choices">${choices.map((c) =>
-        `<button class="hex" data-act="pick" data-value="${esc(c)}">${cellSvg(0, false)}<span>${show(c, slot.ruleId)}</span></button>`).join('')}</div>`;
+      const big = choices.some((c) => longestWord(c) > 10 || c.length > 26) ? ' big' : '';
+      return `<div class="hexes${big}" role="group" aria-label="Choices">${choices.map((c) =>
+        `<button class="hex" data-act="pick" data-value="${esc(c)}">${cellSvg(0, false)}<span class="hex-text"><span>${show(c, slot.ruleId)}</span></span></button>`).join('')}</div>`;
     }
     if (q.mode === 'type') {
       return `<label class="qlabel" for="fix">Your fix for “${show(slot.wrong, slot.ruleId)}”</label>
         <input id="fix" class="blank" data-slot="0" value="${esc(slot.wrong)}" autocomplete="off" spellcheck="false">`;
+    }
+    if (q.mode === 'rewrite') {
+      return `<textarea class="rewrite" rows="3" spellcheck="false" aria-label="Retype the sentence in our style">${esc(fillSentence(q.question, q.question.slots.map((s) => s.wrong)).text)}</textarea>`;
     }
     if (q.mode === 'drag') {
       return `<div class="tray" role="group" aria-label="Honey chips">${placement.tray.map((c) =>
@@ -85,14 +111,14 @@ function startRound(app: HiveApp, focusRule?: string) {
   }
 
   function feedback(q: RoundQuestion, o: AnswerOutcome): string {
-    const info = RULE_INFO[q.targetRule];
+    const info = QUIZ_INFO[q.targetRule];
     const lines = q.question.slots.map((slot, i) => {
       const r = o.slots[i];
       if (r.correct) return '';
-      return `<p class="hint-line">${q.question.slots.length > 1 ? `Blank ${i + 1}: ` : ''}It’s <b>${show(r.expected, slot.ruleId)}</b>${r.expected.endsWith('.') ? '' : '.'}${r.hint ? ` ${esc(r.hint)}` : ''}</p>`;
+      return `<p class="hint-line">${q.question.slots.length > 1 ? `Blank ${i + 1}: ` : ''}It’s <b>${show(r.expected, slot.ruleId)}</b>${r.expected.endsWith('.') ? '' : '.'}${r.hint ? ` ${esc(r.hint)}` : ''}${swarm ? ` ${esc(QUIZ_INFO[slot.ruleId]?.why ?? '')}` : ''}</p>`;
     }).join('');
     const head = o.correct ? `<b class="ok">Correct!${o.honey ? ` +${o.honey} 🍯` : ''}</b>` : `<b class="no">Not quite.${o.honey ? ` +${o.honey} 🍯 for the blanks you got` : ''}</b>`;
-    return `<div class="why feedback" role="status">${head} ${esc(info?.why ?? '')}${lines}</div>`;
+    return `<div class="why feedback" role="status">${head} ${swarm ? '' : esc(info?.why ?? '')}${lines}</div>`;
   }
 
   function render() {
@@ -101,9 +127,10 @@ function startRound(app: HiveApp, focusRule?: string) {
     root.innerHTML = `<div class="round">
       <header class="top">
         <div>
-          <h1 class="title">Question ${index + 1} of ${round.length}</h1>
+          <h1 class="title">${timed ? `Deadline: ${rightCount} right` : `Question ${index + 1} of ${round.length}`}</h1>
           <p class="source">${sourceLine(q)}</p>
         </div>
+        ${timed ? `<span class="chip clock" role="timer" aria-live="off">⏱ ${Math.ceil(msLeft / 1000)}</span>` : ''}
         ${chips({ streakDays: app.state.streak.days, honey: app.state.honey, sound: app.state.sound })}
       </header>
       ${streak >= 3 ? `<p class="note">🔥 ${streak} in a row: double honey</p>` : ''}
@@ -118,6 +145,7 @@ function startRound(app: HiveApp, focusRule?: string) {
         <button class="link" data-act="quit">Back to the hive</button>
       </div>
     </div>`;
+    fitText(root);
   }
 
   function begin() {
@@ -126,11 +154,13 @@ function startRound(app: HiveApp, focusRule?: string) {
     const q = rq();
     placement = q.mode === 'drag' ? startPlacement(dragChips(q, rng), q.question.slots.length) : startPlacement([], 0);
     render();
-    const first = root.querySelector<HTMLElement>('input.blank, .hex, .chip-drop');
+    const first = root.querySelector<HTMLElement>('input.blank, textarea.rewrite, .hex, .chip-drop');
     first?.focus();
+    lastTick = performance.now();
   }
 
   function values(q: RoundQuestion): string[] {
+    if (q.mode === 'rewrite') return [root.querySelector<HTMLTextAreaElement>('textarea.rewrite')?.value ?? ''];
     if (q.mode === 'drag') return placement.blanks.map((b) => b ?? '');
     return q.question.slots.map((_, i) => root.querySelector<HTMLInputElement>(`input[data-slot="${i}"]`)?.value ?? '');
   }
@@ -138,11 +168,12 @@ function startRound(app: HiveApp, focusRule?: string) {
   function check(vals: string[]) {
     const q = rq();
     const now = Date.now();
-    const result = answerQuestion(app.state, q, vals, { day: localDay(new Date(now)), now, inRoundStreak: streak, settings: app.settings });
+    const result = answerQuestion(app.state, q, vals, { day: localDay(new Date(now)), now, inRoundStreak: streak, settings: app.settings, noDrain: timed });
     app.state = result.state;
     outcome = result.outcome;
     streak = outcome.inRoundStreak;
     earned += outcome.honey;
+    if (outcome.correct) rightCount += 1;
     app.sounds.play(outcome.correct ? 'correct' : 'wrong');
     if (outcome.correct && streak >= 3) setTimeout(() => app.sounds.play('streak', streak), 350);
     outcome.levelChanges.forEach((c, i) => {
@@ -151,7 +182,13 @@ function startRound(app: HiveApp, focusRule?: string) {
         setTimeout(() => app.sounds.play(c.to === 3 ? 'full' : 'fill'), 600 + i * 250);
       }
     });
-    void app.save();
+    // Deadline: save only when the game ends, because Chrome limits how often synced storage can be written.
+    if (!timed) void app.save();
+    if (timed && outcome.correct && index + 1 < round.length) {
+      index += 1;
+      begin();
+      return;
+    }
     render();
     if (q.mode === 'pick') {
       const pickedRight = outcome.correct;
@@ -162,12 +199,19 @@ function startRound(app: HiveApp, focusRule?: string) {
   }
 
   function finish() {
+    if (over) return;
+    over = true;
+    clearInterval(timer);
     listeners.abort();
+    const newBest = timed && rightCount > (app.state.best ?? 0);
+    if (newBest) app.state = { ...app.state, best: rightCount };
     app.state = finishRound(app.state, localDay(new Date()));
     void app.save();
     app.sounds.play('finish');
     app.showBoard([...changed]);
-    if (earned) root.querySelector('.play-row .note')!.textContent = `Round done: +${earned} 🍯. Play again for more.`;
+    const note = root.querySelector('.play-row .note');
+    if (note && timed) note.textContent = `Deadline done: ${rightCount} right, +${earned} 🍯. ${newBest ? 'New best!' : `Your best is ${app.state.best ?? 0}.`}`;
+    else if (note && earned) note.textContent = `Round done: +${earned} 🍯. Play again for more.`;
     root.querySelector<HTMLElement>('[data-act="play"]')?.focus();
   }
 
@@ -190,7 +234,10 @@ function startRound(app: HiveApp, focusRule?: string) {
         else begin();
         break;
       case 'quit':
+        over = true;
+        clearInterval(timer);
         listeners.abort();
+        if (timed) void app.save();
         app.showBoard([...changed]);
         break;
       case 'chip': {
@@ -220,7 +267,7 @@ function startRound(app: HiveApp, focusRule?: string) {
   }, { signal: listeners.signal });
 
   root.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter' && (e.target as HTMLElement).matches('input.blank') && !outcome) {
+    if (e.key === 'Enter' && (e.target as HTMLElement).matches('input.blank, textarea.rewrite') && !outcome) {
       e.preventDefault();
       check(values(rq()));
     }
@@ -274,6 +321,18 @@ function startRound(app: HiveApp, focusRule?: string) {
     drag?.ghost?.remove();
     drag = null;
   }, { signal: listeners.signal });
+
+  const timer = timed ? setInterval(() => {
+    const now = performance.now();
+    if (!outcome) msLeft -= now - lastTick;
+    lastTick = now;
+    const clock = root.querySelector('.clock');
+    if (clock) {
+      clock.textContent = `⏱ ${Math.max(0, Math.ceil(msLeft / 1000))}`;
+      clock.classList.toggle('low', msLeft <= 10_000);
+    }
+    if (msLeft <= 0) finish();
+  }, 250) : undefined;
 
   begin();
 }
