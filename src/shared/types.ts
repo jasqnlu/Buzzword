@@ -54,11 +54,20 @@ export interface InitialState {
   hive?: boolean;
 }
 
+/** Names repeat at paragraph starts, so these rules' fingerprints also read the text after. */
+export const NAME_RULE_IDS: ReadonlySet<string> = new Set(['house.full-name-first', 'house.last-name-after', 'house.family-first-name', 'house.asb-first']);
+
+/** Up to 24 characters before on the same line, and after for name rules. Changing this loses saved ignores and rejections. */
+function fingerprintContext({ ruleId, start, end }: Issue, text: string): string {
+  const before = text.slice(Math.max(text.lastIndexOf('\n', start - 1) + 1, start - 24), start);
+  return NAME_RULE_IDS.has(ruleId) ? `${before}|${text.slice(end, end + 24).split('\n')[0]}` : before;
+}
+
 export function toCard(issue: Issue, text: string, status: CardIssue['status'], extra: Partial<CardIssue> = {}): CardIssue {
   const before = snippetBefore(text, issue.start);
   const after = snippetAfter(text, issue.end);
   return {
-    fp: fingerprint(issue.ruleId, issue.original, text.slice(Math.max(text.lastIndexOf('\n', issue.start - 1) + 1, issue.start - 24), issue.start)),
+    fp: fingerprint(issue.ruleId, issue.original, fingerprintContext(issue, text)),
     ruleId: issue.ruleId,
     pack: issue.pack,
     category: issue.category,

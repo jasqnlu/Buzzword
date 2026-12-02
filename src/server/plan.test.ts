@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_SETTINGS } from '../engine/types';
+import { NAME_RULES } from '../engine/rules/names';
+import { NAME_RULE_IDS } from '../shared/types';
 import { BREAK, findTextRange, flattenDocument, textAt, type DocsDocument, type DocsStructuralElement } from './flatten';
 import { EMPTY_STORE, buildSuggestRequests, collectSuggestionIds, finishCheck, planCheck } from './plan';
 
@@ -171,6 +173,150 @@ describe('planCheck', () => {
     const first = planCheck(doc, { mode: 'story', settings: DEFAULT_SETTINGS, store: EMPTY_STORE });
     const store = { ...EMPTY_STORE, ignored: [first.flags[0].fp] };
     expect(planCheck(doc, { mode: 'story', settings: DEFAULT_SETTINGS, store }).flags).toHaveLength(0);
+  });
+
+  describe('repeated names at paragraph starts', () => {
+    const P1 = 'Senior Maya Brooks ran. “Great,” Brooks said.';
+    const [A, B] = ['Maya Brooks won the first race.', 'Maya Brooks lost the second one.'];
+    const plan = (doc: DocsDocument, store = EMPTY_STORE) => planCheck(doc, { mode: 'story', settings: DEFAULT_SETTINGS, store });
+    const repeats = (p: ReturnType<typeof plan>) => p.flags.filter((c) => c.ruleId === 'house.last-name-after');
+
+    it('accepting one fix keeps the other card', () => {
+      const [first, second] = repeats(plan(TEMPLATE([P1, A, B])));
+      // What “Suggest this fix” stores.
+      const store = { ...EMPTY_STORE, tracked: [{ i: ['s.one'], f: first.fp, r: first.ruleId }] };
+      const next = plan(TEMPLATE([P1, A.replace('Maya Brooks', 'Brooks'), B]), store);
+      expect(next.resolved).toEqual({ accepted: 1, rejected: 0 });
+      expect(next.store.rejected).toEqual([]);
+      expect(repeats(next).map((c) => c.fp)).toEqual([second.fp]);
+    });
+
+    it('rejecting one fix hides only that card', () => {
+      const [first, second] = repeats(plan(TEMPLATE([P1, A, B])));
+      const store = { ...EMPTY_STORE, tracked: [{ i: ['s.one'], f: first.fp, r: first.ruleId }] };
+      const next = plan(TEMPLATE([P1, A, B]), store);
+      expect(next.resolved).toEqual({ accepted: 0, rejected: 1 });
+      expect(repeats(next).map((c) => c.fp)).toEqual([second.fp]);
+    });
+
+    it('ignoring one card keeps the other', () => {
+      const doc = TEMPLATE([P1, A, B]);
+      const [first, second] = repeats(plan(doc));
+      expect(repeats(plan(doc, { ...EMPTY_STORE, ignored: [first.fp] })).map((c) => c.fp)).toEqual([second.fp]);
+    });
+
+    it('covers every name rule', () => {
+      expect([...NAME_RULE_IDS]).toEqual(NAME_RULES.map((r) => r.id));
+    });
+
+    it('reads only 24 characters after, on the same line', () => {
+      const fps = (a: string, next: string) => repeats(plan(TEMPLATE([P1, a, next]))).map((c) => c.fp);
+      expect(fps(A, 'They left.')).toEqual(fps(A, 'We stayed.'));
+      const long = 'Maya Brooks won the first race in the rain ';
+      expect(fps(`${long}today.`, 'They left.')).toEqual(fps(`${long}again.`, 'They left.'));
+    });
+
+    it('leaves other rules’ saved fingerprints alone', () => {
+      const p = plan(TEMPLATE(['It ends at 6pm today.', 'It starts at 8:30 and ends.', '6pm is late.']));
+      expect([...p.toSuggest, ...p.flags].map((c) => [c.ruleId, c.fp])).toEqual([
+        ['ap.times', '1b59325'], ['ap.times', '1tvgw2v'], ['ap.time-no-ampm', '5k82yt'], ['house.numeral-start', 'g2n5hk'],
+      ]);
+    });
+  });
+
+  describe('selections use the whole story', () => {
+    const P1 = 'Senior Maya Brooks ran. “Great,” Brooks said.';
+    const P2 = '“Great,” Brooks said. Senior Maya Brooks ran.';
+    const sel = (doc: DocsDocument, text: string, len = text.length) => {
+      const para = doc.body!.content!.find((c) => c.paragraph?.elements?.[0].textRun?.content?.includes(text))!;
+      const start = para.startIndex! + para.paragraph!.elements![0].textRun!.content!.indexOf(text);
+      return { startIndex: start, endIndex: start + len };
+    };
+    const run = (doc: DocsDocument, range: { startIndex: number; endIndex: number }) =>
+      planCheck(doc, { mode: 'selection', range, settings: DEFAULT_SETTINGS, store: EMPTY_STORE });
+    const ids = (p: ReturnType<typeof run>) => [...p.toSuggest, ...p.flags].map((c) => c.ruleId);
+
+    it('knows a full name from an earlier paragraph', () => {
+      const doc = TEMPLATE([P1, P2]);
+      expect(ids(run(doc, sel(doc, P2)))).not.toContain('house.full-name-first');
+      // Alone, the same paragraph would alert.
+      const alone = makeDoc([P2]);
+      expect(ids(run(alone, sel(alone, P2)))).toContain('house.full-name-first');
+    });
+
+    it('flags a repeated full name at the right place', () => {
+      const doc = TEMPLATE([P1, 'Maya Brooks won again.']);
+      const range = sel(doc, 'Maya Brooks won again.');
+      const plan = run(doc, range);
+      const card = [...plan.toSuggest, ...plan.flags].find((c) => c.ruleId === 'house.last-name-after')!;
+      expect(card).toBeTruthy();
+      expect(card.docStart).toBe(range.startIndex);
+    });
+
+    it('gives no name alerts in a table but still checks other rules', () => {
+      const table = makeDoc([{ table: [P2 + ' It starts at 6pm.'] }]);
+      const t = run(table, { startIndex: 1, endIndex: table.body!.content![0].endIndex! });
+      expect(ids(t)).not.toContain('house.full-name-first');
+      expect(ids(t)).toContain('ap.times');
+    });
+
+    it('places a selection that starts at a pending suggestion', () => {
+      const doc = TEMPLATE([P1, [{ text: 'old', del: 's.1' }, { text: 'new', ins: 's.1' }, ' fans cheered. Then Maya Brooks won.\n']]);
+      const para = doc.body!.content!.find((c) => c.paragraph?.elements?.[0]?.textRun?.suggestedDeletionIds)!;
+      const plan = run(doc, { startIndex: para.startIndex!, endIndex: para.endIndex! - 1 });
+      const card = [...plan.toSuggest, ...plan.flags].find((c) => c.ruleId === 'house.last-name-after')!;
+      expect(card).toBeTruthy();
+      expect(card.docStart).toBe(para.startIndex! + 'oldnew fans cheered. Then '.length);
+    });
+
+    it('places a selection with a pending suggestion in the middle', () => {
+      const doc = TEMPLATE([P1, ['Fans cheered ', { text: 'old', del: 's.1' }, { text: 'new', ins: 's.1' }, ' loudly. Then Maya Brooks won.\n']]);
+      const para = doc.body!.content!.find((c) => c.paragraph?.elements?.[1]?.textRun?.suggestedDeletionIds)!;
+      const plan = run(doc, { startIndex: para.startIndex!, endIndex: para.endIndex! - 1 });
+      const cards = [...plan.toSuggest, ...plan.flags].filter((c) => c.ruleId === 'house.last-name-after');
+      expect(cards).toHaveLength(1);
+      expect(cards[0].docStart).toBe(para.startIndex! + 'Fans cheered oldnew loudly. Then '.length);
+    });
+
+    it('gives no grade-name card for a place name in a table', () => {
+      const table = makeDoc([{ table: ['She joined the Junior League.'] }]);
+      const t = run(table, { startIndex: 1, endIndex: table.body!.content![0].endIndex! });
+      expect(ids(t)).not.toContain('house.grade-names');
+    });
+
+    const NAMES_OFF = 'Maya Brooks won again.';
+    const quiet = (plan: ReturnType<typeof run>) => {
+      expect(ids(plan)).not.toContain('house.last-name-after');
+      expect(ids(plan)).not.toContain('house.full-name-first');
+      expect(ids(plan)).toContain('ap.times');
+    };
+
+    it('turns names off for a selection from the story across a table', () => {
+      const doc = TEMPLATE([P1, NAMES_OFF, { table: ['Maya Brooks starts at 6pm.'] }]);
+      const from = sel(doc, NAMES_OFF).startIndex;
+      const table = doc.body!.content!.find((c) => c.table && c.startIndex! > from)!;
+      quiet(run(doc, { startIndex: from, endIndex: table.endIndex! }));
+    });
+
+    it('turns names off for a selection running past Otter link', () => {
+      const doc = TEMPLATE([P1, NAMES_OFF]);
+      const from = sel(doc, NAMES_OFF).startIndex;
+      const last = doc.body!.content![doc.body!.content!.length - 1];
+      quiet(run(doc, { startIndex: from, endIndex: last.endIndex! }));
+    });
+
+    it('turns names off for a selection wholly outside the story', () => {
+      const doc = makeDoc(['Write your article here, do not indent.', P1, 'Otter link', P2 + ' It starts at 6pm.']);
+      const text = P2 + ' It starts at 6pm.';
+      quiet(run(doc, sel(doc, text)));
+    });
+
+    it('story mode still flags a repeated full name (regression guard)', () => {
+      const doc = TEMPLATE([P1, 'Maya Brooks won again.']);
+      const plan = planCheck(doc, { mode: 'story', settings: DEFAULT_SETTINGS, store: EMPTY_STORE });
+      expect(ids(plan)).toContain('house.last-name-after');
+      expect(ids(plan)).not.toContain('house.full-name-first');
+    });
   });
 });
 

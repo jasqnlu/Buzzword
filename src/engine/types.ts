@@ -2,6 +2,8 @@
 // The engine is pure: it never calls Apps Script, so the same code runs in
 // Vitest, in the browser preview, and inside the add-on.
 
+import type { StoryMap } from './story';
+
 export type Pack = 'ap' | 'house';
 
 /** Where a rule may fire relative to direct quotes. */
@@ -99,4 +101,10 @@ export interface TextContext {
   isSentenceStart(offset: number): boolean;
   /** Is the text right after `end` the end of a sentence (or paragraph)? */
   endsSentence(end: number): boolean;
+  /** The people and groups in the whole story. */
+  story: StoryMap;
+  /** Where this text starts in the story: look up offset + storyOffset. */
+  storyOffset: number;
+  /** false = the story around this text is unknown, so name rules stay off. */
+  names: boolean;
 }

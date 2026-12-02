@@ -1,7 +1,8 @@
 // More rules, from docs/ap-rule-notes.md (checked against the 58th edition) and published
 // reports of its changes. Reasons are written in our own words.
 
-import type { Rule } from '../types';
+import type { Rule, TextContext } from '../types';
+import { ROLES } from '../story-words';
 import { SMALL_NUMBER_WORDS, changed, matchCase, regexHits } from './helpers';
 
 export const apSmallNumbers: Rule = {
@@ -50,6 +51,36 @@ const NOT_A_LIST = new Set(('however though too then instead again meanwhile als
 // A sentence that opens with one of these has a comma after its introduction: "After practice, players and coaches left."
 const INTRO = /^(?:after|before|during|in|on|at|for|with|without|when|while|as|if|since|because|although|though|once|until|by|from|despite|like|unlike|this|last|next|today|tonight|yesterday|tomorrow|now|then|here|there|first|second|finally|instead|meanwhile|also|yes|no|still|however|[a-z]+ly|to|under|over|through|throughout|along|among|between|every|each|one|following|according)$/i;
 
+/** Three or more of one kind: the earlier items, then the one before and or or. */
+const listOf = (item: string, after: string) =>
+  new RegExp(`(?<![\\p{L}\\p{N}’'-])((?:${item},[ \\u00a0]){1,10}?)(${item})(?=[ \\u00a0](?:and|or)[ \\u00a0]${item}${after})(?<!black(?=[ \\u00a0]and[ \\u00a0]white))`, 'gu');
+const words = (list: string) => `(?:${list.split(' ').join('|')})`;
+const COLORS = words('red orange yellow green blue purple pink black white gray brown gold silver bronze maroon navy teal');
+const SIZES = words('tiny small medium large extra-large big huge short tall long wide narrow');
+const PLURAL = `[ \\u00a0](?!(?:was|has|does|always|means|looks)\\b)[a-z]{2,}(?<![sui])s(?![\\p{L}\\p{N}’'-])`;
+const PERSON = `(?:co-)?${words([...ROLES].join(' '))}[ \\u00a0]\\p{Lu}[\\p{L}’'-]+[ \\u00a0]\\p{Lu}[\\p{L}’'-]+(?![\\p{L}\\p{N}’'-])`;
+
+/** A whole sentence so far that is only a plain subject and a verb, so the first comma can't end an introduction. */
+const opening = (verbs: string) => new RegExp('(?:(?:He|She|They|We|I|You|It|Everyone)|' +
+  '(?!(?:Besides|Perhaps|Always|Sometimes|Unless|Whereas|Afterwards|Regardless) )[A-Z][a-z]+s|' +
+  '(?:The|A|An|Our|Their|His|Her|My|Its)(?: (?!(?:day|night|week|month|year|time|moment|minute|second|instant|morning|season|way|more)\\b)[a-z]+){1,2}?)' +
+  `(?: (?:have|has|had|were|are|was))?(?: also)? ${words(verbs)}(?: (?:some|an?|the))? $`);
+const MET = opening('met interviewed thanked named chose elected picked selected invited honored joined featured beat');
+const WORE = opening('wore wear wears wearing bought sold bring brings brought made had have has gave got waved painted');
+// One kind per list, and black and white can be one thing: "large, black and white photos."
+const SURE_LISTS: Array<[RegExp, RegExp]> = [
+  [listOf(COLORS, PLURAL), WORE], [listOf(SIZES, PLURAL), WORE], [listOf(PERSON, '(?![ \\u00a0]\\p{Lu})'), MET],
+];
+
+/** Does the sentence so far fit? A subject after "Rev." or "U.S." may not be its start. */
+function opens(ctx: TextContext, at: number, re: RegExp): boolean {
+  const from = Math.max(0, at - 120);
+  const m = re.exec(ctx.text.slice(from, at).replace(/ /g, ' '));
+  if (!m) return false;
+  const start = from + m.index;
+  return ctx.isSentenceStart(start) && !/(?:\b[A-Z][a-z]{0,4}|\.[A-Z])\.\s$/.test(ctx.text.slice(Math.max(0, start - 12), start));
+}
+
 /** House style, decided Nov. 30, 2026. AP leaves this comma out. */
 export const houseOxfordComma: Rule = {
   id: 'house.oxford-comma', pack: 'house', category: 'Punctuation', title: 'Oxford comma',
@@ -57,7 +88,12 @@ export const houseOxfordComma: Rule = {
   reason: 'In a list of three or more, put a comma before and or or.',
   why: 'Write red, white, and blue. The B uses the Oxford comma, though AP doesn’t.',
   find(ctx) {
-    return regexHits(ctx, /(?<=\b([A-Za-z’'-]+), )((?:the |a |an )?[A-Za-z’'-]+)(?= (?:and|or) (?:the |a |an )?([A-Za-z’'-]+)(?:[.,;:?!”"]|$))/gm, (m) => {
+    const sure = SURE_LISTS.flatMap(([re, before]) => regexHits(ctx, re, (m) => {
+      if (!opens(ctx, m.index, before)) return null;
+      const start = m.index + m[1].length;
+      return { start, end: start + m[2].length, replacement: `${m[2]},` };
+    }));
+    const ends = regexHits(ctx, /(?<=\b([A-Za-z’'-]+), )((?:the |a |an )?[A-Za-z’'-]+)(?= (?:and|or) (?:the |a |an )?([A-Za-z’'-]+)(?:[.,;:?!”"]|$))/gm, (m) => {
       const [, first, middle, last] = m;
       const word = middle.replace(/^(?:the|a|an) /, '');
       if (NOT_A_LIST.has(word.toLowerCase()) || NOT_A_LIST.has(first.toLowerCase())) return null;
@@ -70,6 +106,7 @@ export const houseOxfordComma: Rule = {
       if (/^(?:which|who|whose|where|when|but|so|not|he|she|they|it|we|you)$/i.test(word)) return null;
       return { start: m.index, end: m.index + m[0].length, replacement: `${middle},` };
     });
+    return [...sure, ...ends];
   },
 };
 

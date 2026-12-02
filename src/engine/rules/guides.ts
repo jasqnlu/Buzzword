@@ -4,7 +4,7 @@
 
 import type { Category, Hit, Pack, QuoteMode, Rule, TextContext } from '../types';
 import { inTitle } from '../certainty';
-import { capitalize, changed, regexHits } from './helpers';
+import { capitalize, changed, inNamedGroup, regexHits } from './helpers';
 
 type Fix = string | ((m: RegExpExecArray, ctx: TextContext) => string | null);
 const NUM: Record<string, string> = { one: '1', two: '2', three: '3', four: '4', five: '5', six: '6', seven: '7', eight: '8', nine: '9' };
@@ -49,6 +49,7 @@ function cased(m: RegExpExecArray, ctx: TextContext, to: string): string | null 
 const prefix = (m: RegExpExecArray, ctx: TextContext) =>
   (/^[a-z]+-[A-Z]|^[A-Z]{2}/.test(m[0]) ? null : cased(m, ctx, m[0].replace('-', '').toLowerCase()));
 const lower = (m: RegExpExecArray, ctx: TextContext) => (ctx.isSentenceStart(m.index) ? null : m[0].toLowerCase());
+const jobTitle = (m: RegExpExecArray, ctx: TextContext) => (inNamedGroup(ctx, m) ? null : lower(m, ctx));
 
 export const GUIDE_RULES: Rule[] = [
   // ------------------------------------------------------------ Numbers
@@ -88,8 +89,8 @@ export const GUIDE_RULES: Rule[] = [
 
   // ------------------------------------------------------------ People
   card('ap.job-titles', 'People', 'Job descriptions are lowercase', 'Job descriptions aren’t formal titles, so keep them lowercase.', 'Write teacher Dana Lee and professor Sam Ortega. Professor Emeritus and formal titles like Principal are capitalized right before a name.', 'apply', [
-    [/(?<=\b(?:the|met|with|and|by|from|to|[a-z]+) |, )(?:Professor|Teacher|Counselor|Custodian|Librarian|Host)(?= [A-Z][A-Za-z’'.]+ [A-Z][a-z]+)(?! (?:[A-Z][a-z]+ )*(?:Emeritus|Body|Union|Council|Board|Week|Award|Breakfast|Visit|Series|Office|Club|Appreciation|Association|Day|Night))/g, lower],
-    [/(?<=[A-Z][a-z]+ )Host(?= [A-Z][a-z]+ [A-Z][a-z]+)/g, lower],
+    [/(?<=\b(?:the|met|with|and|by|from|to|[a-z]+) |, )(?:Professor|Teacher|Counselor|Custodian|Librarian|Host)(?= [A-Z][A-Za-z’'.]+ [A-Z][a-z]+)(?! (?:[A-Z][a-z]+ )*(?:Emeritus|Body|Union|Council|Board|Week|Award|Breakfast|Visit|Series|Office|Club|Appreciation|Association|Day|Night))/g, jobTitle],
+    [/(?<=[A-Z][a-z]+ )Host(?= [A-Z][a-z]+ [A-Z][a-z]+)/g, jobTitle],
   ]),
   card('ap.title-after-name', 'People', 'Title after a name', 'A title after a name is lowercase.', 'Write Dana Lee, principal of the school. Capitalize it only right before the name: Principal Dana Lee.', 'apply', [
     [/(?<=[A-Z][a-z]+ [A-Z][A-Za-z’']+, (?:the |a |former )?)(?:Principal|Superintendent|Mayor|Governor|Senator|Director|President|Captain|Professor)(?= (?:of|at|for) (?:the|our|[A-Z])|,)/g, (m) => m[0].toLowerCase()],
