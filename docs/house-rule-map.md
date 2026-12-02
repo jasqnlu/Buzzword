@@ -97,7 +97,7 @@ Name rules (use the story map, alerts only, not in the Hive):
 
 The spec's MVP is 10 AP rules. The guide adds about 18 safe rules that are cheaper than most AP rules and fire more often in student drafts (said-verbs, punctuation inside quotes, grade names, double spaces). Suggested MVP: the AP rules that survived the check, plus the safe house rules above. The architecture already supports this with two rule packs, `ap` and `house`. Where both packs have a rule for the same thing, the `house` rule replaces the `ap` one (percent, midnight).
 
-**Oxford comma (decided Nov. 30, 2026):** The B uses it (`house.oxford-comma`, alert). This replaces `No Oxford commas` in the Nov. 23 guide copy, and differs from AP.
+**Oxford comma (decided Nov. 30, 2026):** The B uses it (`house.oxford-comma`). Since Dec. 1 the alert is a question with no fix button: “Does this need an Oxford comma?”, with what counts as a list and what doesn't. This replaces `No Oxford commas` in the Nov. 23 guide copy, and differs from AP.
 
 ## Story map score
 

@@ -102,10 +102,12 @@ function opens(ctx: TextContext, at: number, re: RegExp): boolean {
 
 /** House style, decided Nov. 30, 2026. AP leaves this comma out. */
 export const houseOxfordComma: Rule = {
-  id: 'house.oxford-comma', pack: 'house', category: 'Punctuation', title: 'Oxford comma',
+  id: 'house.oxford-comma', pack: 'house', category: 'Punctuation', title: 'Oxford comma?',
   safe: false, inQuotes: 'apply',
-  reason: 'In a list of three or more, put a comma before and or or.',
-  why: 'Write red, white, and blue. The B uses the Oxford comma, though AP doesn’t.',
+  reason: 'It needs one if this is a list of three or more separate things.',
+  why: 'Counts as a list: three or more separate things in a row, like red, white, and blue or sorted, boxed, and delivered. ' +
+    'Not a list: an introduction before the first comma (After practice, players and coaches left), a description after a name (Maya Brooks, a junior and captain), ' +
+    'or two words that make one thing (black and white photos). The B uses the Oxford comma, though AP doesn’t.',
   find(ctx) {
     const sure = SURE_LISTS.flatMap(([re, before]) => regexHits(ctx, re, (m) => {
       if (!opens(ctx, m.index, before)) return null;
@@ -142,7 +144,12 @@ export const houseOxfordComma: Rule = {
       const start = m.index + first.length + 2;
       return { start, end: start + middle.length, replacement: `${middle},` };
     });
-    return [...sure, ...ends, ...going];
+    // A question, not a fix: Buzzword can't always tell a list from an introduction or a description.
+    return [...sure, ...ends, ...going].map(({ start, end }) => {
+      const item = ctx.text.slice(start, end);
+      const rest = /^[ \u00a0](?:and|or)[ \u00a0](?:(?:the|a|an)[ \u00a0])?[\p{L}’'-]+/u.exec(ctx.text.slice(end))?.[0] ?? '';
+      return { start, end: end + rest.length, hint: `Does this need an Oxford comma? If it’s a list, add a comma after “${item}.”` };
+    });
   },
 };
 

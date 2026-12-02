@@ -173,6 +173,17 @@ clean('Oxford comma', 'house.oxford-comma', [
   'The flag is red, white, and blue.', 'After practice, players and coaches left.', 'However, players and coaches left.', 'On Friday, Brooks and Moreno.', 'Today, Brooks and Moreno.',
   'Maya Brooks, freshman and captain, spoke.', 'He left, smiling and waving.', 'The band, which sang and danced.', 'She likes pens and paper.', 'They visited Reno, Nevada and Boise.', 'Honestly, players and coaches.',
 ]);
+/** An Oxford comma alert asks a question and has no fix. Add the comma where its hint says. */
+function withHintedComma(text: string, i: ReturnType<typeof check>[number]): string {
+  expect(i.safe).toBe(false);
+  expect(i.replacement).toBeNull();
+  const item = /after “(.+)\.”$/.exec(i.hint ?? '')![1];
+  expect(i.hint).toMatch(/^Does this need an Oxford comma\? If it’s a list, add a comma after “/);
+  expect(text.slice(i.start, i.start + item.length)).toBe(item);
+  expect(text.slice(i.start + item.length, i.end)).toMatch(/^[ \u00a0](?:and|or)[ \u00a0]/);
+  const at = i.start + item.length;
+  return `${text.slice(0, at)},${text.slice(at)}`;
+}
 describe('Oxford comma in a list that keeps going', () => {
   const oxford = (text: string) => check(text).filter((i) => i.ruleId === 'house.oxford-comma');
   it.each([
@@ -186,9 +197,7 @@ describe('Oxford comma in a list that keeps going', () => {
   ])('%s', (text, fixed) => {
     const found = oxford(text);
     expect(found).toHaveLength(1);
-    const [i] = found;
-    expect(i.safe).toBe(false);
-    expect(text.slice(0, i.start) + i.replacement + text.slice(i.end)).toBe(fixed);
+    expect(withHintedComma(text, found[0])).toBe(fixed);
   });
 });
 clean('Oxford comma in a list that keeps going', 'house.oxford-comma', [
@@ -217,9 +226,7 @@ describe('Oxford comma before a noun and between people', () => {
   ])('%s', (text, fixed) => {
     const found = oxford(text);
     expect(found).toHaveLength(1);
-    const [i] = found;
-    expect(i.safe).toBe(false);
-    expect(text.slice(0, i.start) + i.replacement + text.slice(i.end)).toBe(fixed);
+    expect(withHintedComma(text, found[0])).toBe(fixed);
   });
   it('stays quick on a long paragraph', () => {
     const text = 'They wore red, white and blue shirts. '.repeat(2200);
