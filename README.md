@@ -11,7 +11,7 @@
 
 <p align="center">
   <img alt="Chrome extension, Manifest V3" src="https://img.shields.io/badge/Chrome-Manifest%20V3-e0262d?logo=googlechrome&logoColor=white">
-  <img alt="Version 0.2.0" src="https://img.shields.io/badge/version-0.2.0-f5a524">
+  <img alt="Version 0.3.0" src="https://img.shields.io/badge/version-0.3.0-f5a524">
   <img alt="Rules only, no AI" src="https://img.shields.io/badge/rules%20only-no%20AI-2b1d00">
   <img alt="92 style rules" src="https://img.shields.io/badge/style%20rules-92-fbb424">
 </p>
