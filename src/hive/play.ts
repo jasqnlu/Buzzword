@@ -31,6 +31,16 @@ function show(text: string, ruleId: string): string {
 
 const DEADLINE_MS = 60_000;
 
+/** What one slot is called in feedback: rewrite questions have no blanks, just mistakes to fix. */
+export function slotWord(mode: RoundQuestion['mode']): string {
+  return mode === 'rewrite' ? 'Fix' : 'Blank';
+}
+
+/** "Blank 2: " / "Fix 2: " before each feedback line, or nothing when there's only one. */
+export function slotLabel(mode: RoundQuestion['mode'], i: number, count: number): string {
+  return count > 1 ? `${slotWord(mode)} ${i + 1}: ` : '';
+}
+
 function startRound(app: HiveApp, focusRule?: string, prefs?: GamePrefs) {
   if (prefs?.style === 'story') return startCopyDesk(app);
   const timed = !!prefs?.timed;
@@ -115,9 +125,9 @@ function startRound(app: HiveApp, focusRule?: string, prefs?: GamePrefs) {
     const lines = q.question.slots.map((slot, i) => {
       const r = o.slots[i];
       if (r.correct) return '';
-      return `<p class="hint-line">${q.question.slots.length > 1 ? `Blank ${i + 1}: ` : ''}It’s <b>${show(r.expected, slot.ruleId)}</b>${r.expected.endsWith('.') ? '' : '.'}${r.hint ? ` ${esc(r.hint)}` : ''}${swarm ? ` ${esc(QUIZ_INFO[slot.ruleId]?.why ?? '')}` : ''}</p>`;
+      return `<p class="hint-line">${slotLabel(q.mode, i, q.question.slots.length)}It’s <b>${show(r.expected, slot.ruleId)}</b>${r.expected.endsWith('.') ? '' : '.'}${r.hint ? ` ${esc(r.hint)}` : ''}${swarm ? ` ${esc(QUIZ_INFO[slot.ruleId]?.why ?? '')}` : ''}</p>`;
     }).join('');
-    const head = o.correct ? `<b class="ok">Correct!${o.honey ? ` +${o.honey} 🍯` : ''}</b>` : `<b class="no">Not quite.${o.honey ? ` +${o.honey} 🍯 for the blanks you got` : ''}</b>`;
+    const head = o.correct ? `<b class="ok">Correct!${o.honey ? ` +${o.honey} 🍯` : ''}</b>` : `<b class="no">Not quite.${o.honey ? ` +${o.honey} 🍯 for the ${slotWord(q.mode).toLowerCase()}${q.mode === 'rewrite' ? 'es' : 's'} you got` : ''}</b>`;
     return `<div class="why feedback" role="status">${head} ${swarm ? '' : esc(info?.why ?? '')}${lines}</div>`;
   }
 

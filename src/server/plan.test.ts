@@ -76,12 +76,17 @@ describe('flattenDocument', () => {
     expect(pos.docEnd - pos.docStart).toBe(3);
   });
 
-  it('treats pending suggestions as breaks and records their ids', () => {
+  it('reads pending suggestions as if accepted, never maps onto them, and records their ids', () => {
     const doc = TEMPLATE([['Doors open at ', { text: '3:00 PM', del: 'suggest.a' }, { text: '3 p.m.', ins: 'suggest.a' }, ' today.\n']]);
     const flat = flattenDocument(doc, { mode: 'story' });
-    expect(flat.text).toBe(`Doors open at ${BREAK}${BREAK} today.\n`);
+    expect(flat.text).toBe('Doors open at 3 p.m. today.\n');
+    expect(flat.text).not.toContain(BREAK);
     expect(flat.suggestionIds.has('suggest.a')).toBe(true);
-    expect(flat.toDoc(13, 16)).toBeNull(); // crosses a break
+    expect(flat.toDoc(13, 16)).toBeNull(); // crosses the deletion and into the insertion
+    expect(flat.toDoc(14, 15)).toBeNull(); // inside the insertion
+    expect(flat.toDoc(0, 13)).not.toBeNull(); // the text before still maps
+    const after = flat.text.indexOf(' today');
+    expect(textAt(doc, flat.toDoc(after, after + 6)!.docStart, flat.toDoc(after, after + 6)!.docEnd)).toBe(' today');
   });
 
   it('selection mode reads exactly the selected range, including partial runs', () => {

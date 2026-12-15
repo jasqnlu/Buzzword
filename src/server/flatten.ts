@@ -5,7 +5,7 @@
 // Docs API indexes count UTF-16 code units, the same as JavaScript strings, so
 // an offset inside a text run maps to `run.startIndex + offset` exactly.
 
-/** Stands in for anything the rules must not read across: images, pending suggestions. */
+/** Stands in for anything the rules must not read across: images and other non-text elements. */
 export const BREAK = '\uFFFC';
 
 // Minimal shapes of the Docs API JSON we use.
@@ -32,11 +32,19 @@ export interface DocsDocument {
 }
 
 interface Segment { textStart: number; docStart: number; length: number }
+/** Text that reads as if a pending suggestion were accepted: [start, end) in text, empty for a deletion. */
+interface PendingSpan { start: number; end: number }
 
 export interface FlatText {
   text: string;
   segments: Segment[];
-  /** Map [start, end) in text to document indexes, or null if it crosses a break or gap. */
+  /**
+   * Pending suggestions, in text offsets. The text reads as if each were accepted (suggested
+   * insertions kept, suggested deletions dropped), so a re-check doesn't misread the words around
+   * Buzzword's own earlier suggestions. Nothing overlapping these spans maps to the document.
+   */
+  pending: PendingSpan[];
+  /** Map [start, end) in text to document indexes, or null if it crosses a break, gap or pending suggestion. */
   toDoc(start: number, end: number): { docStart: number; docEnd: number } | null;
   /** Every suggestion id present in the document (pending suggestions). */
   suggestionIds: Set<string>;
@@ -51,27 +59,46 @@ export interface FlattenOptions {
 
 const paragraphText = (p: DocsParagraph) => (p.elements ?? []).map((e) => e.textRun?.content ?? '').join('');
 
-/** Where the story body starts and ends in the Article Draft template. */
+/** The template's instruction line: the story starts after it. */
+const INSTRUCTION_LINE = /^Write your article here/i;
+
+/**
+ * Is this paragraph the start of the reporter's notes? The notes hold source names, phone numbers and
+ * off-the-record quotes, so this errs toward yes: a story check that stops early is far better than one
+ * that reads the notes.
+ * - "Otter link", "Otter.ai link + Notes", "Otter notes: …" (any length, any case)
+ * - any paragraph with an otter.ai link in it (the notes' first line, if the heading was deleted)
+ * - a short heading-like line: "Notes", "Notes:", "Reporter notes", "Sources", "Transcript", "Otter"
+ */
+export function isNotesHeading(paragraph: string): boolean {
+  const t = paragraph.replace(/[\s\u00a0]+/g, ' ').trim();
+  if (!t) return false;
+  if (/^otter(?:\.ai)?\s*(?:link|notes?|transcript)\b/i.test(t)) return true;
+  if (/otter\.ai\//i.test(t)) return true;
+  if (t.length > 40) return false;
+  return /^(?:otter(?:\.ai)?\b|(?:(?:my|reporter(?:['’]s)?|interview|source)\s+)?notes?\b|sources?\s*(?:$|[:+&]|and\b)|transcripts?\b|interview\s+notes\b)/i.test(t);
+}
+
+/**
+ * Where the story body starts and ends in the Article Draft template: after the first instruction line,
+ * up to the first notes heading after it. Notes above the instruction line are left out too, because the
+ * story starts below them. Without an instruction line the story starts at the top.
+ */
 export function findStoryRegion(doc: DocsDocument): { start: number; end: number; found: boolean } {
   const content = doc.body?.content ?? [];
   const docEnd = content.length ? content[content.length - 1].endIndex ?? 0 : 0;
-  let start = -1;
-  let end = docEnd;
-  for (const el of content) {
-    if (!el.paragraph) continue;
-    const t = paragraphText(el.paragraph).trim();
-    if (start < 0 && /^Write your article here/i.test(t)) start = el.endIndex ?? 0;
-    else if (/^Otter link/i.test(t)) {
-      end = el.startIndex ?? docEnd;
-      if (start >= 0) break;
-    }
-  }
-  return { start: Math.max(start, 0), end, found: start >= 0 };
+  const paragraphs = content.filter((el) => el.paragraph).map((el) => ({ el, text: paragraphText(el.paragraph!).trim() }));
+  const instruction = paragraphs.find((p) => INSTRUCTION_LINE.test(p.text));
+  const start = instruction ? instruction.el.endIndex ?? 0 : 0;
+  const notes = paragraphs.find((p) => p !== instruction && (p.el.startIndex ?? 0) >= start && isNotesHeading(p.text));
+  const end = notes ? notes.el.startIndex ?? docEnd : docEnd;
+  return { start, end: Math.max(end, start), found: !!instruction };
 }
 
 export function flattenDocument(doc: DocsDocument, options: FlattenOptions): FlatText {
   const parts: string[] = [];
   const segments: Segment[] = [];
+  const pending: PendingSpan[] = [];
   const suggestionIds = new Set<string>();
   let length = 0;
 
@@ -113,16 +140,27 @@ export function flattenDocument(doc: DocsDocument, options: FlattenOptions): Fla
         const run = pe.textRun;
         const s = pe.startIndex ?? 0;
         const e = pe.endIndex ?? s;
-        const pending = [...(run?.suggestedInsertionIds ?? []), ...(run?.suggestedDeletionIds ?? [])];
-        pending.forEach((id) => suggestionIds.add(id));
+        const inserted = run?.suggestedInsertionIds ?? [];
+        const deleted = run?.suggestedDeletionIds ?? [];
+        [...inserted, ...deleted].forEach((id) => suggestionIds.add(id));
         if (e <= lo || s >= hi) continue;
-        if (!run?.content || pending.length) {
+        if (!run?.content) {
           push(BREAK);
           continue;
         }
         const from = Math.max(lo, s) - s;
         const to = Math.min(hi, e) - s;
-        push(run.content.slice(from, to), s + from);
+        const piece = run.content.slice(from, to);
+        if (deleted.length) {
+          // Read as accepted: the deleted text is gone. Mark the spot so nothing maps across it.
+          pending.push({ start: length, end: length });
+        } else if (inserted.length) {
+          // Read as accepted: the inserted text is there, but it has no segment, so it never maps.
+          pending.push({ start: length, end: length + piece.length });
+          push(piece);
+        } else {
+          push(piece, s + from);
+        }
       }
     }
   };
@@ -160,6 +198,8 @@ export function flattenDocument(doc: DocsDocument, options: FlattenOptions): Fla
   const toDoc = (start: number, end: number) => {
     if (end <= start) return null;
     if (text.slice(start, end).includes(BREAK)) return null;
+    // Touching a pending suggestion: inside an insertion, or across the spot of a deletion.
+    if (pending.some((p) => p.start < end && p.end > start)) return null;
     const docStart = locate(start);
     const last = locate(end - 1);
     if (docStart === null || last === null) return null;
@@ -169,12 +209,12 @@ export function flattenDocument(doc: DocsDocument, options: FlattenOptions): Fla
     return { docStart, docEnd };
   };
 
-  return { text, segments, toDoc, suggestionIds, foundTemplate };
+  return { text, segments, pending, toDoc, suggestionIds, foundTemplate };
 }
 
-/** Count words the way a reporter would (for the sidebar's word count). */
+/** Count words the way a reporter (and Google Docs) would: "p.m.", "U.S.", "3:30" and "1,000" are one word each. */
 export function countWords(text: string): number {
-  return (text.replace(new RegExp(BREAK, 'g'), ' ').match(/[A-Za-z0-9’']+/g) ?? []).length;
+  return (text.replace(new RegExp(BREAK, 'g'), ' ').match(/[A-Za-z0-9’']+(?:[.:,][A-Za-z0-9’']+)*/g) ?? []).length;
 }
 
 /** The document's text between two indexes (body and tables), for checking a range is unchanged. */
