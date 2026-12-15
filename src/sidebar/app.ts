@@ -35,7 +35,11 @@ const state = {
   /** Show the Hive links (the extension and the preview, not the Apps Script add-on). */
   hive: false,
   collapsed: new Set<string>(['suggested']),
+  /** Cards whose "Why?" is open (group key + fingerprint), so a re-render keeps them open. */
+  openWhy: new Set<string>(),
 };
+
+const whyKey = (key: string, c: CardIssue) => `${key}:${c.fp}`;
 
 const $ = <T extends HTMLElement>(sel: string, root: ParentNode = document) => root.querySelector(sel) as T;
 const esc = (s: string) =>
@@ -73,7 +77,7 @@ function render() {
     <div aria-live="polite">${renderStatus(v)}</div>
     ${last ? renderGroups(last) : ''}
     ${renderSettings()}
-    ${last ? `<p class="meta">Last checked ${formatTime(last.checkedAt)} (${last.wordCount.toLocaleString()} words${last.mode === 'selection' ? ' selected' : ''})</p>` : ''}
+    ${last ? `<p class="meta">Last checked ${formatTime(last.checkedAt)} (${plural(last.wordCount, 'word', last.wordCount.toLocaleString())}${last.mode === 'selection' ? ' selected' : ''})</p>` : ''}
   `;
 
   const bee = $('.bee', app);
@@ -96,9 +100,21 @@ function renderStatus(v: View): string {
     return `<div class="status is-error"><p class="headline">That check didn’t finish.</p><p class="detail">${esc(v.message)}</p></div>`;
   }
   const r = v.result;
+  if (r.wordCount === 0 && !r.flags.length && !r.suggested.length) {
+    // An empty story (or one Buzzword couldn't find) is not "AP-ready".
+    const what = r.mode === 'selection'
+      ? 'The selection has no words to check. Select some of your story, then check again.'
+      : r.foundTemplate
+        ? 'Buzzword found no story text under “Write your article here.” Write your story there, above the Otter link and notes, then check again.'
+        : 'Write your story under Article Draft, then check again.';
+    return `<div class="status">
+      <p class="headline" tabindex="-1">Nothing to check yet.</p>
+      <p class="detail">${esc(what)}${resolvedLine(r)}</p>
+    </div>`;
+  }
   if (r.openCount === 0) {
     return `<div class="status is-ready">
-      <p class="headline">AP-ready. 0 issues.</p>
+      <p class="headline" tabindex="-1">AP-ready. 0 issues.</p>
       <p class="detail">${r.mode === 'selection' ? 'This selection is clean.' : 'Ready to send to editors.'}${resolvedLine(r)}</p>
     </div>`;
   }
@@ -116,7 +132,7 @@ function renderStatus(v: View): string {
     r.warning ?? '',
   ].filter(Boolean).join(' ');
   return `<div class="status">
-    <p class="headline">${plural(r.openCount, 'open issue')}</p>
+    <p class="headline" tabindex="-1">${plural(r.openCount, 'open issue')}</p>
     <ul class="tally">${tally}</ul>
     ${detail ? `<p class="detail">${esc(detail)}</p>` : ''}
   </div>`;
@@ -155,6 +171,7 @@ function card(c: CardIssue, key: string, i: number): string {
   const id = `${key}-${i}`;
   const packLabel = c.pack === 'ap' ? 'AP' : 'The B';
   const canSuggest = c.status === 'flag' && c.replacement !== null && c.docStart !== undefined;
+  const whyOpen = state.openWhy.has(whyKey(key, c));
   return `<li class="card" data-key="${key}" data-i="${i}">
     <div class="card-top">
       <h3 class="card-title">${esc(c.title)}</h3>
@@ -163,12 +180,12 @@ function card(c: CardIssue, key: string, i: number): string {
     <p class="snippet">${snippet(c)}</p>
     ${c.hint ? `<p class="hint card-fix">${esc(c.hint)}</p>` : ''}
     <p class="reason">${esc(c.reason)}</p>
-    <p class="why" id="why-${id}" hidden>${esc(c.why)}</p>
+    <p class="why" id="why-${id}" ${whyOpen ? '' : 'hidden'}>${esc(c.why)}</p>
     <div class="card-actions">
       ${canSuggest ? '<button class="link link-strong" data-act="suggest">Suggest this fix</button>' : ''}
       <button class="link" data-act="show">${IS_POPUP ? 'Find in doc' : 'Show in doc'}</button>
       ${c.status === 'flag' ? '<button class="link" data-act="ignore">Ignore</button>' : ''}
-      <button class="link" data-act="why" data-target="why-${id}" aria-expanded="false" aria-controls="why-${id}">Why?</button>
+      <button class="link" data-act="why" data-target="why-${id}" aria-expanded="${whyOpen}" aria-controls="why-${id}">Why?</button>
       ${state.hive && c.quiz !== false ? '<button class="link" data-act="practice">Practice this rule 🐝</button>' : ''}
     </div>
   </li>`;
@@ -242,19 +259,23 @@ document.addEventListener('click', async (event) => {
     else state.collapsed.add(key);
     return render();
   }
-  if (act === 'why') {
-    const target = document.getElementById(btn.dataset.target!)!;
-    target.hidden = !target.hidden;
-    btn.setAttribute('aria-expanded', String(!target.hidden));
-    return;
-  }
 
   const li = btn.closest<HTMLElement>('.card');
   if (!li) return;
   const key = li.dataset.key!;
   const cards = currentCards(key);
-  const c = cards[Number(li.dataset.i)];
+  const index = Number(li.dataset.i);
+  const c = cards[index];
   if (!c) return;
+
+  if (act === 'why') {
+    const target = document.getElementById(btn.dataset.target!)!;
+    target.hidden = !target.hidden;
+    btn.setAttribute('aria-expanded', String(!target.hidden));
+    if (target.hidden) state.openWhy.delete(whyKey(key, c));
+    else state.openWhy.add(whyKey(key, c));
+    return;
+  }
 
   if (act === 'practice') {
     void call('openHive', c.ruleId).catch(() => undefined);
@@ -268,16 +289,20 @@ document.addEventListener('click', async (event) => {
   } else if (act === 'ignore') {
     await call('ignoreFlag', c.fp).catch(() => undefined);
     cards.splice(cards.indexOf(c), 1);
+    state.openWhy.delete(whyKey(key, c));
     adjustOpen(-1);
     render();
+    focusAfterRemoving(key, index);
   } else if (act === 'suggest') {
     btn.textContent = 'Suggesting…';
     try {
       const updated = await call<CardIssue>('suggestOne', c);
       const r = state.view.kind === 'result' ? state.view.result : undefined;
       cards.splice(cards.indexOf(c), 1);
+      if (state.openWhy.delete(whyKey(key, c))) state.openWhy.add(whyKey('suggested', updated));
       r?.suggested.unshift(updated);
       render();
+      focusAfterRemoving(key, index);
     } catch (err) {
       flash(li, messageOf(err));
       btn.textContent = 'Suggest this fix';
@@ -291,6 +316,21 @@ document.addEventListener('change', async (event) => {
   state.settings = { ...state.settings, [input.name]: input.value };
   state.settings = await call<Settings>('saveSettings', state.settings).catch(() => state.settings);
 });
+
+/**
+ * A card was removed and everything re-rendered: keep keyboard users where they were.
+ * Focus goes to the next card's first button, else the previous card's, else a section heading, else the status.
+ */
+function focusAfterRemoving(key: string, index: number) {
+  const lis = document.querySelectorAll<HTMLElement>(`.card[data-key="${key}"]`);
+  const li = lis[Math.min(index, lis.length - 1)];
+  const target =
+    li?.querySelector<HTMLElement>('.card-actions button') ??
+    document.querySelector<HTMLElement>('.group-head') ??
+    document.querySelector<HTMLElement>('.status .headline') ??
+    document.querySelector<HTMLElement>('[data-act="check-story"]');
+  target?.focus();
+}
 
 function adjustOpen(delta: number) {
   if (state.view.kind === 'result') state.view.result.openCount = Math.max(0, state.view.result.openCount + delta);
@@ -306,7 +346,7 @@ function flash(li: HTMLElement, message: string, kind: 'error' | 'note' = 'error
   p.textContent = message;
 }
 
-const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
+const plural = (n: number, word: string, shown: string = String(n)) => `${shown} ${word}${n === 1 ? '' : 's'}`;
 const messageOf = (err: unknown) => (err instanceof Error ? err.message : String((err as { message?: string })?.message ?? err));
 
 function formatTime(iso: string): string {
@@ -335,6 +375,12 @@ async function pollSelection() {
 
 declare const LOGO_SRC: string;
 const IS_POPUP = document.documentElement.classList.contains('is-popup');
+
+// In the extension the panel is an iframe, so Escape never reaches the floating bee's own handler: ask the page.
+document.addEventListener('keydown', (event) => {
+  if (event.key !== 'Escape' || !IS_POPUP || window.parent === window) return;
+  window.parent.postMessage({ source: 'buzzword-panel', type: 'close' }, 'https://docs.google.com');
+});
 
 async function start() {
   render();

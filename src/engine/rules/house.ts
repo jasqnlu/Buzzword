@@ -15,6 +15,8 @@ const GRADE: Record<string, [string, string]> = {
   ninth: ['freshman', 'freshmen'], tenth: ['sophomore', 'sophomores'], eleventh: ['junior', 'juniors'], twelfth: ['senior', 'seniors'],
 };
 
+const GRADE_ORD = '(?:9|10|11|12)th|[Nn]inth|[Tt]enth|[Ee]leventh|[Tt]welfth';
+
 // Words after a capitalized class year that make it a title or event name, not a mistake.
 const CLASS_YEAR_KEEP = /^\s+(Class|Vice|President|Secretary|Treasurer|Representative|Rep\.?|Night|Ball|Prom|Ditch|Sunrise|Assassin|Day|Week|Olympics|Breakfast|Picnic|Retreat|Trip|Varsity|Formal|Semi|Spirit)\b/;
 
@@ -38,11 +40,14 @@ export const houseGrades: Rule = {
   reason: 'Use freshman, sophomore, junior or senior, lowercase.',
   why: 'Write sophomore Maya Chen, not 10th grader Maya Chen or Sophomore Maya Chen. Capitalize only in officer titles: Sophomore Vice President.',
   find(ctx) {
-    const numbered = regexHits(ctx, /\b(9|10|11|12|[Nn]inth|[Tt]enth|[Ee]leventh|[Tt]welfth)(?:th)?[- \u00a0]grader(s?)\b/g, (m) => {
+    // Only an ordinal is a class year: "12th graders" are seniors, "12 graders" are 12 people who grade.
+    // "9th and 10th graders" share one "graders", so both ordinals change together.
+    const numbered = regexHits(ctx, new RegExp(`\\b(?:(${GRADE_ORD})(-?)[ \\u00a0]+(and|or|&)[ \\u00a0]+)?(${GRADE_ORD})[- \\u00a0]grader(s?)\\b`, 'g'), (m) => {
       if (inNamedGroup(ctx, m)) return null;
-      const forms = GRADE[m[1].toLowerCase()];
-      const word = forms[m[2] ? 1 : 0];
-      return changed(m.index, m[0], ctx.isSentenceStart(m.index) ? capitalize(word) : word);
+      const [, first, , join, last, plural] = m;
+      const form = (ord: string) => GRADE[ord.toLowerCase().replace(/^(\d+)th$/, '$1')][plural ? 1 : 0];
+      const words = first ? `${form(first)} ${join} ${form(last)}` : form(last);
+      return changed(m.index, m[0], ctx.isSentenceStart(m.index) ? capitalize(words) : words);
     });
     const capitalized = regexHits(ctx, /\b(Freshman|Freshmen|Sophomores?|Juniors?|Seniors?)\b/g, (m) => {
       if (ctx.isSentenceStart(m.index) || inNamedGroup(ctx, m)) return null;
@@ -153,7 +158,7 @@ export const houseJV: Rule = {
   why: 'Not junior varsity or J.V. Varsity is never capitalized unless it starts a sentence.',
   find(ctx) {
     return [
-      ...regexHits(ctx, /\b[Jj]unior[ \u00a0]+[Vv]arsity\b|\bJ\.V\.|\b[Jj]v\b/g, (m) => {
+      ...regexHits(ctx, /(?<![./@_-])(?:\b[Jj]unior[ \u00a0]+[Vv]arsity\b|\bJ\.V\.|\b[Jj]v\b)(?![.@_/][A-Za-z0-9])/g, (m) => {
         if (m[0] === 'JV') return null;
         return fixPeriods(ctx, hit(m, { replacement: 'JV' }));
       }),
@@ -162,6 +167,9 @@ export const houseJV: Rule = {
   },
 };
 
+/** Words after "Head Coach" that make it part of an award, event or group name, not a title before a person. */
+const COACH_NOT_NAME = /^(?:Award|Awards|Committee|Day|Week|Night|Search|Appreciation|Recognition|Club|Of|Association|Clinic|Program|Office|Position|Job|Hiring|Fund|Banquet|Dinner|Luncheon|Trophy|Prize|Medal|Cup|Honor|Honors|Meeting|Council|Hall|Selection|Panel|Board|Training|Certification|Course|Conference|Summit|Scholarship|Seminar|Camp|Ceremony|Spotlight|Handbook|Staff|Department|Room|Lounge|Series|Challenge|Classic|Invitational|Tournament|Game|Show|Forum)$/;
+
 export const houseCoach: Rule = {
   id: 'house.coach-lower', pack: 'house', category: 'Sports', title: 'Coach is lowercase',
   safe: true, inQuotes: 'apply',
@@ -169,9 +177,16 @@ export const houseCoach: Rule = {
   why: 'Write baseball head coach Dan Ariola, not baseball Head Coach Dan Ariola.',
   find(ctx) {
     return regexHits(ctx, /\b(Head[ \u00a0]+Coach|Assistant[ \u00a0]+Coach|Head[ \u00a0]+coach|Assistant[ \u00a0]+coach|Coach)(?=[ \u00a0]+[A-Z][a-z])/g, (m) => {
+      const end = m.index + m[0].length;
+      // The capitalized words after the title: a name ("Dan Ariola") or the rest of an award or group ("Award," "Search Committee").
+      const run = /^[ \u00a0]+(\p{Lu}[\p{L}\u2019'.-]*(?:[ \u00a0]+\p{Lu}[\p{L}\u2019'.-]*)*)/u.exec(ctx.text.slice(end, end + 80));
+      const words = run ? run[1].split(/[ \u00a0]+/).map((w) => w.replace(/[.’']+$/, '')) : [];
+      if (words.some((w) => COACH_NOT_NAME.test(w) || GROUP_WORD.test(w))) return null;
       const lower = m[0].toLowerCase();
       const fixed = ctx.isSentenceStart(m.index) ? capitalize(lower) : lower;
-      return changed(m.index, m[0], fixed);
+      // Sure only before a full name or a person the story knows; one unknown capitalized word could be "Head Coach Handbook."
+      const known = !!ctx.story.personAt(ctx.storyOffset + end + run![0].length - run![1].length);
+      return changed(m.index, m[0], fixed, known || words.length >= 2 ? {} : { uncertain: true });
     });
   },
 };
@@ -229,6 +244,27 @@ const saysInfo = {
     'News, recaps and anything that already happened use said: “It was close,” Brooks said. Pick one and use it all the way through.',
 };
 
+/** A name word: "Lee," "O’Neil," "Núñez." */
+const NAME_WORD = `\\p{Lu}[\\p{L}'’-]*`;
+/** Lowercase words that can't start a speaker's description: "and the crowd responded" is not attribution. */
+const NOT_DESCRIPTOR = '(?:and|but|or|nor|so|then|while|as|when|because|after|before|until|the|a|an|who|which|that|to|of|in|on|at|for|with|his|her|their|its|our|my|your|this|these|those)';
+/** The speaker in "…,” Lee explained": a pronoun, or up to three lowercase describing words and then one to four names. */
+const SUBJECT = `(?:he|she|they|we|I|(?:(?!${NOT_DESCRIPTOR}[ \\u00a0])[a-z]+[ \\u00a0]+){0,3}${NAME_WORD}(?:[ \\u00a0]+${NAME_WORD}){0,3})`;
+
+/**
+ * Does the quote that closes at `close` open a sentence? "“It’s due Friday,” Brown explained" does.
+ * "Her essay, “Why We Run,” noted the cost" and "The team sang “Sweet Caroline,” Lee explained" don't:
+ * a quote in the middle of a sentence is often a title, so the verb after it may not be attribution.
+ */
+function quoteOpensSentence(text: string, close: number): boolean {
+  const mark = text[close];
+  const lineStart = text.lastIndexOf('\n', close) + 1;
+  const open = mark === '”' ? text.lastIndexOf('“', close) : text.lastIndexOf('"', close - 1);
+  if (open < lineStart) return false;
+  const before = text.slice(lineStart, open);
+  return /^[ \t ]*$/.test(before) || /[.!?:][”"’)]*[ \t ]+$/.test(before);
+}
+
 export const houseSaidVerbs: Rule = {
   id: 'house.said-verbs', pack: 'house', category: 'Quotes', title: 'Use “said”',
   safe: true, inQuotes: 'skip', priority: 1,
@@ -236,15 +272,19 @@ export const houseSaidVerbs: Rule = {
   why: 'Write “It’s due Friday,” Brown said, not “It’s due Friday,” Brown explained.',
   related: [saysInfo],
   find(ctx) {
-    const re = new RegExp(`([,?!—–-][”"])[ \\u00a0]+([^.”"“\\n]{1,60}?)[ \\u00a0]+(${SAID_VERBS}|says)(?=[.,;])`, 'g');
-    const after = new RegExp(`([,?!—–-][”"])[ \\u00a0]+(${SAID_VERBS}|says)(?=[ \\u00a0]+[a-zA-Z])`, 'g');
+    // Only a speech tag right after the closing quote: "…,” Lee explained." or "…,” explained Lee."
+    // The verb must end the clause (no object: "explained the plot") and the speaker must be a name or pronoun.
+    const re = new RegExp(`([,?!—–-][”"])[ \\u00a0]+(${SUBJECT})[ \\u00a0]+(${SAID_VERBS}|says)(?=[.,;])`, 'gu');
+    const after = new RegExp(`([,?!—–-][”"])[ \\u00a0]+(${SAID_VERBS}|says)(?=[ \\u00a0]+(?:(?!${NOT_DESCRIPTOR}[ \\u00a0])[a-z]+[ \\u00a0]+){0,3}${NAME_WORD}(?:[ \\u00a0]+${NAME_WORD}){0,3}[.,;])`, 'gu');
     // A feature told in present tense keeps says all the way through.
     const story = ctx.story.text || ctx.text;
     const presentTense = (story.match(/\bsays\b/g) ?? []).length >= 2 && !/\bsaid\b/.test(story);
     const toHit = (m: RegExpExecArray, verb: string) => {
       const start = m.index + m[0].length - verb.length;
       if (verb === 'says') return presentTense ? null : { start, end: start + verb.length, ruleId: saysInfo.id, hint: 'Is the whole story told in present tense? If not, use “said.”' };
-      return { start, end: start + verb.length, replacement: 'said' };
+      // A quote in the middle of a sentence may be a title ("The team sang “Go,” Lee noted"): ask, don't fix.
+      const uncertain = !quoteOpensSentence(ctx.text, m.index + 1);
+      return { start, end: start + verb.length, replacement: 'said', ...(uncertain ? { uncertain } : {}) };
     };
     return [
       ...regexHits(ctx, re, (m) => toHit(m, m[3])),
@@ -254,7 +294,11 @@ export const houseSaidVerbs: Rule = {
 };
 
 // Subjects short enough to swap: optional class year or "<department> teacher", then 1–3 capitalized names.
-const SPEAKER = `((?:(?:freshman|sophomore|junior|senior|[a-z]+[ \\u00a0]+(?:teacher|coach)|teacher|coach|adviser|counselor|principal|vice[ \\u00a0]principal)[ \\u00a0]+)?[A-Z][A-Za-z'’-]+(?:[ \\u00a0]+[A-Z][A-Za-z'’-]+){0,2})`;
+// "St. Clair" is one name word.
+const SPEAKER_NAME = `(?:St\\.[ \\u00a0]+)?${NAME_WORD}`;
+const SPEAKER = `((?:(?:freshman|sophomore|junior|senior|[a-z]+[ \\u00a0]+(?:teacher|coach)|teacher|coach|adviser|counselor|principal|vice[ \\u00a0]principal)[ \\u00a0]+)?)(${SPEAKER_NAME}(?:[ \\u00a0]+${SPEAKER_NAME}){0,2})`;
+/** A day or month after the name is when it was said, not part of the name: "said Kimura Friday." */
+const WHEN_WORD = /^(?:(?:Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day|Today|Tonight|Yesterday|Tomorrow|Jan|Feb|Mar|Apr|Aug|Sept?|Oct|Nov|Dec|January|February|March|April|May|June|July|August|September|October|November|December)$/;
 
 export const houseSaidOrder: Rule = {
   id: 'house.said-order', pack: 'house', category: 'Quotes', title: '“Name said”',
@@ -262,16 +306,40 @@ export const houseSaidOrder: Rule = {
   reason: 'After a quote, put the name before said.',
   why: 'Write “I love people,” Lee said, not said Lee. Only a very long title can come first: said Queen of All Things Rad Kacey Hsu.',
   find(ctx) {
-    const re = new RegExp(`([,?!—–-][”"])[ \\u00a0]+(said|says)[ \\u00a0]+${SPEAKER}(?=[.,;])`, 'g');
+    const re = new RegExp(`([,?!—–-][”"])[ \\u00a0]+(said|says)[ \\u00a0]+${SPEAKER}(?=[.,;])`, 'gu');
     return regexHits(ctx, re, (m) => {
       const start = m.index + m[1].length;
-      const end = m.index + m[0].length;
-      const speech = ctx.text.slice(start, end);
-      const lead = speech.match(/^[ \u00a0]+/)![0];
+      const lead = m[0].slice(m[1].length).match(/^[  ]+/)![0];
+      const verb = m[2];
+      const desc = m[3];
+      const nameStart = m.index + m[0].length - m[4].length;
+      const words = [...m[4].matchAll(new RegExp(SPEAKER_NAME, 'gu'))];
+      // "said Kimura Friday." -> "Kimura said Friday.": stop the name at a day or month.
+      const cut = words.findIndex((w) => WHEN_WORD.test(w[0]));
+      if (cut === 0) return null;
+      if (cut > 0) {
+        const last = words[cut - 1];
+        const end = nameStart + last.index! + last[0].length;
+        return { start, end, replacement: `${lead}${desc}${ctx.text.slice(nameStart, end)} ${verb}` };
+      }
+      let end = m.index + m[0].length;
+      let name = m[4];
+      const final = words[words.length - 1][0];
+      if (ctx.text[end] === '.' && /^(?:St|Mt|Ft|Dr|Mr|Mrs|Ms|Rev|Gen|Gov|Sen|Rep|Lt|Sgt|Capt|Col)$/.test(final)) return null; // a cut-off name
+      if (ctx.text[end] === '.' && /^(?:Jr|Sr)$/.test(final)) {
+        // "said Tomas Reyna Jr." -> "Tomas Reyna Jr. said." The period belongs to the name, and may end the sentence too.
+        const rest = ctx.text.slice(end + 1);
+        if (rest.startsWith(',')) return { start, end: end + 1, hint: 'Move the name before said, and keep the words after the comma with it' };
+        const nextWord = /^[  ]+(\S+)/.exec(rest)?.[1] ?? '';
+        if (/^[a-z]/.test(nextWord) || WHEN_WORD.test(nextWord.replace(/[.,;]$/, ''))) return { start, end: end + 1, replacement: `${lead}${desc}${name}. ${verb}` };
+        if (rest === '' || /^[  ]*(?:\n|$)/.test(rest) || /^[  ]+[\p{Lu}“"]/u.test(rest)) return { start, end: end + 1, replacement: `${lead}${desc}${name}. ${verb}.` };
+        return null;
+      }
       // "said Crane, who started it": the words after the comma go with the name, so moving it alone breaks the sentence.
       if (ctx.text[end] === ',') return { start, end, hint: 'Move the name before said, and keep the words after the comma with it' };
       // Keep "says": changing the tense is a separate rule's call.
-      return { start, end, replacement: `${lead}${m[3]} ${m[2]}` };
+      name = `${desc}${name}`;
+      return { start, end, replacement: `${lead}${name} ${verb}` };
     });
   },
 };
@@ -282,9 +350,61 @@ export const housePunctInsideQuotes: Rule = {
   reason: 'Commas and periods go inside the closing quotation mark.',
   why: 'Write “great,” she said, not “great”, she said.',
   find(ctx) {
-    return regexHits(ctx, /(?<=[A-Za-z0-9!?])(”|")([.,])/g, (m) => hit(m, { replacement: `${m[2]}${m[1]}` }));
+    return [
+      // A straight " right after a digit is an inch mark (55", 6'2"), not a closing quote.
+      ...regexHits(ctx, /(?<=[A-Za-z0-9!?])(”|")([.,])/g, (m) => (m[1] === '"' && /\d/.test(ctx.text[m.index - 1]) ? null : hit(m, { replacement: `${m[2]}${m[1]}` }))),
+      // A comma after a nested single quote goes inside it: “It was ‘amazing,’” not “It was ‘amazing’,”
+      // Only when a ‘ opens inside the same quote, so a plural possessive (“the Smiths’,”) is left alone.
+      ...regexHits(ctx, /(?<=[A-Za-z0-9!?])(’)(,)(?=[”"])/g, (m) => {
+        const open = ctx.text.lastIndexOf('“', m.index);
+        const single = ctx.text.lastIndexOf('‘', m.index);
+        return open >= 0 && single > open && !ctx.text.slice(single, m.index).includes('’') ? hit(m, { replacement: ',’' }) : null;
+      }),
+    ];
   },
 };
+
+const FILLER = '(?:[Uu]+[mh]+|[Uu]hm+|[Ee]rm+|[Hh]mm+)';
+/** Subject pronouns: "I, um, didn’t" -> "I didn’t". No comma goes between a subject and its verb. */
+const FILLER_SUBJECT = /^(?:I|we|he|she|they)$/i;
+/** Forms of be: "It was, um, the best" -> "It was the best". */
+const FILLER_BE = /^(?:was|were|is|am|are|be|been|being|(?:it|that|he|she|there|what|who)[’']s|I[’']m|(?:we|they|you)[’']re)$/i;
+/** "I think, um, we won" -> "I think we won". */
+const FILLER_THINK = /^(?:think|thought|believe|believed|guess|feel|felt)$/i;
+/** Words that can open a clause, so the comma before them may belong to the sentence. */
+const FILLER_CLAUSE = /^(?:and|but|or|nor|so|because|when|if|then|yet|which|who|though|although|while|since|unless|until|after|before|like|um|uh|I|we|he|she|they|you|it|there)$/i;
+/** "Yeah, um, we won" -> "Yeah, we won": the comma after a reply word stays. */
+const FILLER_REPLY = /^(?:yeah|yes|no|well|okay|ok|oh|yep|nope|sure)$/i;
+
+/**
+ * Mid-sentence, one of the commas around a filler may belong to the sentence: "When we lost, um, it hurt"
+ * keeps one ("When we lost, it hurt"), "I was, um, nervous" keeps none. Returns the sure replacement for the
+ * text from the first comma through the space after the filler, or null when the words around it don't settle it.
+ */
+function commaFillerFix(ctx: TextContext, start: number, end: number): string | null {
+  const before = ctx.text.slice(Math.max(0, start - 80), start);
+  const words = /(?:^|[^\p{L}’'])([\p{L}’']+)(?:[  ]+([\p{L}’']+))?[  ]*$/u.exec(before);
+  const next = /^([\p{L}’']+)/u.exec(ctx.text.slice(end))?.[1];
+  if (!words || !next || !/^[a-z]/.test(next)) return null;
+  const prev = words[2] ?? words[1];
+  const prev2 = words[2] ? words[1] : undefined;
+  // A reply word that opens the sentence, maybe after another filler: "Yeah, um, we won" or "Uh, yeah, um, we won".
+  const replyAt = start - prev.length;
+  if (FILLER_REPLY.test(prev) && (ctx.isSentenceStart(replyAt) || new RegExp(`(?:^|[“"])[ \\u00a0]*${FILLER}(?:,|\\.\\.\\.|…)?[ \\u00a0]+$`).test(before.slice(0, before.length - prev.length)))) return ', ';
+  // "I think, um, we won": what follows "I think" is its object, even a new clause, unless a conjunction starts it.
+  if (FILLER_THINK.test(prev) && prev2 && /^(?:I|we|you|they|he|she)$/i.test(prev2) && !/^(?:and|but|or|nor|so|because|when|if|then|yet|um|uh)$/i.test(next)) return ' ';
+  if (FILLER_CLAUSE.test(next)) return null;
+  if (FILLER_SUBJECT.test(prev) || FILLER_BE.test(prev)) return ' ';
+  // A name that opens the quote, then its verb: "Abigail, um, thinks" -> "Abigail thinks".
+  const story = ctx.story.text || ctx.text;
+  const nameAt = start - prev.length;
+  if (!prev2 && /^\p{Lu}/u.test(prev) && ctx.isSentenceStart(nameAt) && /(?:[^s]s|ed)$/.test(next)
+    && (ctx.story.personAt(ctx.storyOffset + nameAt) || new RegExp(`\\b${prev}[ \\u00a0]+\\p{Lu}`, 'u').test(story))) return ' ';
+  return null;
+}
+
+/** Text after a closing quote that reads as attribution: "…,” Lee said" or "…,” she said". */
+const ATTRIBUTION_AFTER = new RegExp(`^[ \\u00a0]+(?:[a-z]|\\p{Lu}[\\p{L}'’-]*(?:[ \\u00a0]+\\p{Lu}[\\p{L}'’-]*){0,2}[ \\u00a0]+(?:said|says|${SAID_VERBS})\\b)`, 'u');
 
 export const houseFillers: Rule = {
   id: 'house.fillers', pack: 'house', category: 'Quotes', title: 'Filler word',
@@ -292,24 +412,48 @@ export const houseFillers: Rule = {
   reason: 'Take out um and uh when quoting someone.',
   why: 'Filler sounds from interview recordings make quotes hard to read. Removing them doesn’t change what the person said.',
   find(ctx, settings) {
-    const re = /(,[ \u00a0]*)?\b([Uu]+[mh]+|[Uu]hm+|[Ee]rm+|[Hh]mm+)\b(,|\.\.\.|…)?([ \u00a0]*)/g;
+    // Fillers in a row ("um, uh,") are one hit, so they become one ellipsis.
+    const re = new RegExp(`(,[ \\u00a0]*)?\\b${FILLER}\\b(?:(?:,|\\.\\.\\.|…)?[ \\u00a0]+${FILLER}\\b)*(,|\\.\\.\\.|…)?([ \\u00a0]*)`, 'g');
+    const ellipsis = settings.fillerStyle === 'ellipsis';
+    const commaHint = 'Does a comma belong here once the filler is gone? Keep one if the sentence needs a pause there, like “When we lost, it hurt.” Drop both if not, like “I was nervous.”';
     return regexHits(ctx, re, (m) => {
-      const [all, lead, , trail, space] = m;
+      const [all, lead, trail, space] = m;
       const start = m.index;
       const end = start + all.length;
-      if (settings.fillerStyle === 'ellipsis') return { start, end, replacement: lead ? ' ... ' : '... ' };
       const next = ctx.text[end] ?? '';
+
+      // Right before a closing quote: “We won, um,” Lee said. -> “We won,” Lee said. (both filler styles)
+      if (!space && /[”"]/.test(next)) {
+        const attribution = ATTRIBUTION_AFTER.test(ctx.text.slice(end + 1, end + 60));
+        const backTo = !lead && /[  ]$/.test(ctx.text.slice(0, start)) ? start - 1 : start;
+        if (trail === ',' || ((lead || trail) && attribution)) return { start: backTo, end, replacement: ',' };
+        if (trail) return { start: backTo, end, replacement: '', uncertain: true, hint: 'Does the quote need a comma or a period here once the filler is gone?' };
+        return { start: backTo, end, replacement: '' };
+      }
+
       const startsSentence = ctx.isSentenceStart(start);
+      // AP doesn't open a quote with an ellipsis, so a filler that opens a quote is deleted in both styles.
+      const opensQuote = /(?:^|[\s(—–-])"$|“$/.test(ctx.text.slice(Math.max(0, start - 2), start));
+      if (ellipsis && !opensQuote) {
+        if (!startsSentence && (lead || trail === ',')) {
+          const sure = lead ? commaFillerFix(ctx, start, end) : null;
+          return { start, end, replacement: lead ? ' ... ' : '... ', ...(sure ? {} : { uncertain: true, hint: commaHint }) };
+        }
+        return { start, end, replacement: lead ? ' ... ' : '... ' };
+      }
       if (startsSentence && /[a-z]/.test(next)) {
         // "Um, so we" -> "So we": take the next letter too so it can be capitalized.
         return { start, end: end + 1, replacement: next.toUpperCase() };
       }
-      if (lead && (trail || space)) return { start, end, replacement: ' ' };
+      if (lead && (trail || space)) {
+        const sure = commaFillerFix(ctx, start, end);
+        return sure ? { start, end, replacement: sure } : { start, end, replacement: ' ', uncertain: true, hint: commaHint };
+      }
       if (lead) return { start, end, replacement: '' };
-      if (!space && /[”"]/.test(next)) {
-        // "...because, um" + closing quote: drop the filler and the space before it.
-        const backTo = /[ \u00a0]$/.test(ctx.text.slice(0, start)) ? start - 1 : start;
-        return { start: backTo, end, replacement: '' };
+      if (trail === ',' && !startsSentence) {
+        // "If you want um, we can go": the comma may be the sentence's.
+        const sure = commaFillerFix(ctx, start, end);
+        return sure === ' ' ? { start, end, replacement: '' } : { start, end, replacement: '', uncertain: true, hint: commaHint };
       }
       return { start, end, replacement: '' };
     });

@@ -93,12 +93,15 @@ const LAUNCHER_CSS = /* css */ `
   height: 28px;
   border: 0;
   border-radius: 50%;
-  background: transparent;
+  /* The panel's own white, so scrolled text never shows through the button. */
+  background: #fff;
+  box-shadow: 0 0 0 4px #fff;
   color: #5f6368;
   font: 18px/28px Arial, sans-serif;
   cursor: pointer;
 }
 .close:hover { background: #f1f3f4; color: #202124; }
+.close:focus-visible { outline: 3px solid var(--b-red); outline-offset: 1px; }
 .slot { display: block; width: 100%; height: 100%; overflow: auto; }
 ::slotted(*) { display: block; width: 100%; min-height: 100%; border: 0; }
 ::slotted(iframe) { height: 100%; }
@@ -140,6 +143,8 @@ export function createLauncher(beeCss: string, onFirstOpen: (mount: (el: HTMLEle
   bee.setAttribute('aria-hidden', 'true');
   let opened = false;
 
+  const closeButton = root.querySelector<HTMLButtonElement>('.close')!;
+
   const open = () => {
     if (!opened) {
       opened = true;
@@ -147,17 +152,25 @@ export function createLauncher(beeCss: string, onFirstOpen: (mount: (el: HTMLEle
     }
     popup.hidden = false;
     button.setAttribute('aria-expanded', 'true');
+    // The popup sits before the bee in the DOM, so Tab from the bee would never reach it: move focus in.
+    closeButton.focus();
   };
   const close = () => {
+    const wasOpen = !popup.hidden;
     popup.hidden = true;
     button.setAttribute('aria-expanded', 'false');
-    button.focus();
+    if (wasOpen) button.focus();
   };
 
   button.addEventListener('click', () => (popup.hidden ? open() : close()));
-  root.querySelector('.close')!.addEventListener('click', close);
+  closeButton.addEventListener('click', close);
+  // Escape anywhere in the dock (or in content mounted in the panel's slot) closes it and returns to the bee.
+  // The extension's panel is an iframe, so its own Escape arrives as a 'close' message (see sidebar/app.ts).
   root.addEventListener('keydown', (e) => {
-    if ((e as KeyboardEvent).key === 'Escape' && !popup.hidden) close();
+    if ((e as KeyboardEvent).key === 'Escape' && !popup.hidden) {
+      e.stopPropagation();
+      close();
+    }
   });
 
   return {

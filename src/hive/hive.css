@@ -13,7 +13,8 @@
 
 * { box-sizing: border-box; }
 html, body { margin: 0; min-height: 100%; }
-html { background: #ffd76a radial-gradient(ellipse at 30% 0%, #fff7d6 0%, #ffeaa3 55%, #ffd76a 100%) no-repeat; background-size: 100% 100vh; }
+/* One gradient stretched over the whole page (the root's box is the full page height), so there's no seam a screen down. */
+html { background: #ffd76a radial-gradient(ellipse at 30% 0%, #fff7d6 0%, #ffeaa3 55%, #ffd76a 100%) no-repeat; background-size: 100% 100%; }
 body { font-family: 'Libre Franklin', Arial, sans-serif; color: var(--ink); }
 button { font: inherit; color: inherit; }
 :focus-visible { outline: 3px solid var(--red); outline-offset: 3px; }
@@ -192,6 +193,27 @@ input.blank { width: auto; max-width: 100%; min-width: 9ch; field-sizing: conten
   .bee.fly-1 { left: 172px; top: -14px; width: 52px; }
   .cell-title { left: 8%; right: 8%; font-size: 10.5px; }
   .question { font-size: 18px; }
+
+  /* A comb too wide for the screen wraps. Flex wrapping broke the zigzag (a row could start with a
+     dropped cell, leaving a big gap), so here each comb is a grid with an even number of cells per row:
+     every row starts high, and rows tuck into the one above like a real honeycomb (a row is two hex rows
+     of the zigzag: 2 x 0.86 cell widths). The number of cells per row follows the space available. */
+  .combs { container-type: inline-size; }
+  .comb-cells {
+    --per-row: 4;
+    display: grid; grid-template-columns: repeat(var(--per-row), auto); justify-content: start;
+    grid-auto-rows: calc(var(--cell) * 1.72); padding-bottom: calc(var(--cell) * 0.29);
+  }
+}
+/* Cell pitch is half a cell plus 4px (43px at 78px cells), plus half a cell of overhang at the end. */
+@media (max-width: 720px) {
+  /* A last row holding one cell (always a high one) needs no room for the dropped half of the zigzag. */
+  @container (max-width: 299.98px) { .comb-cells { --per-row: 4; } .comb-cells:has(> .cell:last-child:nth-child(4n+1)) { margin-bottom: calc(var(--cell) * -0.86); } }
+  @container (min-width: 300px) and (max-width: 385.98px) { .comb-cells { --per-row: 6; } .comb-cells:has(> .cell:last-child:nth-child(6n+1)) { margin-bottom: calc(var(--cell) * -0.86); } }
+  @container (min-width: 386px) and (max-width: 471.98px) { .comb-cells { --per-row: 8; } .comb-cells:has(> .cell:last-child:nth-child(8n+1)) { margin-bottom: calc(var(--cell) * -0.86); } }
+  @container (min-width: 472px) and (max-width: 557.98px) { .comb-cells { --per-row: 10; } .comb-cells:has(> .cell:last-child:nth-child(10n+1)) { margin-bottom: calc(var(--cell) * -0.86); } }
+  @container (min-width: 558px) and (max-width: 643.98px) { .comb-cells { --per-row: 12; } .comb-cells:has(> .cell:last-child:nth-child(12n+1)) { margin-bottom: calc(var(--cell) * -0.86); } }
+  @container (min-width: 644px) { .comb-cells { --per-row: 14; } .comb-cells:has(> .cell:last-child:nth-child(14n+1)) { margin-bottom: calc(var(--cell) * -0.86); } }
 }
 @media (max-width: 480px) {
   .bee.fly-1 { left: 160px; width: 40px; }

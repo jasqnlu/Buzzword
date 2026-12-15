@@ -77,7 +77,7 @@ export async function boot(root: HTMLElement): Promise<void> {
     } else if (act === 'play') {
       startRound(app, undefined, app.state.prefs ?? DEFAULT_PREFS);
     } else if (act === 'practice') {
-      closeSheet();
+      closeSheet(false);
       startRound(app, el.dataset.target);
     } else if (act === 'close-sheet') {
       closeSheet();
@@ -94,12 +94,16 @@ export async function boot(root: HTMLElement): Promise<void> {
     root.querySelector<HTMLElement>(`.setup input[name="${input.name}"][value="${CSS.escape(input.value)}"]`)?.focus();
     void app.save();
   });
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeSheet(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && root.querySelector('.sheet')) closeSheet(); });
+
+  /** The rule whose cell opened the sheet, so closing it puts focus back on that cell. */
+  let sheetRule: string | null = null;
 
   function openSheet(ruleId: string) {
     const info = QUIZ_INFO[ruleId];
     if (!info) return;
-    closeSheet();
+    closeSheet(false);
+    sheetRule = ruleId;
     const level = app.state.rules[ruleId]?.level ?? 0;
     root.insertAdjacentHTML('beforeend', `<div class="sheet-backdrop" data-act="close-sheet"></div>
       <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
@@ -115,8 +119,13 @@ export async function boot(root: HTMLElement): Promise<void> {
       </div>`);
     root.querySelector<HTMLElement>('.sheet .play')?.focus();
   }
-  function closeSheet() {
+  /** Close the rule sheet; unless a round is about to replace the board, focus returns to the cell that opened it. */
+  function closeSheet(restoreFocus = true) {
+    const wasOpen = !!root.querySelector('.sheet');
     root.querySelectorAll('.sheet, .sheet-backdrop').forEach((n) => n.remove());
+    const rule = sheetRule;
+    sheetRule = null;
+    if (wasOpen && restoreFocus && rule) root.querySelector<HTMLElement>(`.cell[data-rule="${CSS.escape(rule)}"]`)?.focus();
   }
 
   const focus = new URLSearchParams(location.search).get('rule');

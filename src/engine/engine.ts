@@ -1,5 +1,6 @@
 import { isUncertain } from './certainty';
 import { createContext, type ContextOptions } from './context';
+import { findCapsLineSpans, findProtectedSpans } from './protect';
 import { AP_RULES } from './rules/ap';
 import { AP_MORE_RULES } from './rules/ap-more';
 import { HOUSE_RULES } from './rules/house';
@@ -23,6 +24,9 @@ export const RULE_INFO: Record<string, RuleInfo> = (() => {
 /** The rules the Hive teaches. Rules marked quiz: false are left out. */
 export const QUIZ_INFO: Record<string, RuleInfo> = Object.fromEntries(Object.entries(RULE_INFO).filter(([, r]) => r.quiz !== false));
 
+/** Rules meant to edit a link: house.website writes our own domain as TheBurlingameB.org. */
+const LINK_RULES = new Set(['house.website']);
+
 export interface CheckOptions extends ContextOptions {
   settings?: Partial<Settings>;
   /** Rule ids to skip entirely. */
@@ -35,6 +39,12 @@ export function check(text: string, options: CheckOptions = {}): Issue[] {
   const disabled = new Set(options.disabled ?? []);
   const ctx = createContext(text, options);
   const found: Array<Issue & { priority: number }> = [];
+  // No rule edits a URL, an email address or an @handle, except the ones written for links.
+  const protectedSpans = findProtectedSpans(text);
+  const touchesLink = (start: number, end: number) => protectedSpans.some(([s, e]) => start < e && s < end);
+  // All-caps headline lines are left alone entirely: no rule reports anything inside one.
+  const capsSpans = findCapsLineSpans(text);
+  const inCapsLine = (start: number, end: number) => capsSpans.some(([s, e]) => start < e && s < end);
 
   for (const rule of ALL_RULES) {
     if (disabled.has(rule.id)) continue;
@@ -45,6 +55,8 @@ export function check(text: string, options: CheckOptions = {}): Issue[] {
       if (info.inQuotes === 'skip' && inQuote) continue;
       if (info.inQuotes === 'only' && !inQuote) continue;
       if (hit.end <= hit.start) continue;
+      if (!LINK_RULES.has(info.id) && touchesLink(hit.start, hit.end)) continue;
+      if (inCapsLine(hit.start, hit.end)) continue;
       found.push({
         ruleId: info.id,
         pack: info.pack,

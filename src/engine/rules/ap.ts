@@ -12,10 +12,22 @@ import {
 // ---------------------------------------------------------------------------
 
 const monthNames = Object.keys(MONTH_ALIASES).sort((a, b) => b.length - a.length).join('|');
+// Spaces only, never a line break: "in October\n5 students went" is two paragraphs, not a date.
+// The day must not be the start of a count ("August 2,000 students"). An optional range tail
+// ("14th-18th") is captured so both ordinals go.
 const DATE_RE = new RegExp(
-  `\\b(${monthNames})(\\.?)(,?)(\\s+)(\\d{4}|\\d{1,2})(st|nd|rd|th)?\\b(?![\\d:%])`,
+  `\\b(${monthNames})(\\.?)(,?)([ \\t\\u00a0]+)(\\d{4}|\\d{1,2})(st|nd|rd|th)?((?:[-–]\\d{1,2}(?:st|nd|rd|th)?)?)\\b(?![\\d:%]|,\\d{3}(?!\\d))`,
   'g',
 );
+
+/** Words that make "August 15 ___" read as a count: "15 students", "12 new teachers". */
+const COUNT_NOUN = /^[ \t\u00a0]+(?:new|more|other|extra|additional|different|returning|former|current|young|of|people|children|men|women|staff|faculty|freshmen|kids?|[a-z]+s(?<![^a-z](?:is|was|has|this|his|its|as|us|always|perhaps|unless|across|besides|plus|thus|news|yes)|ss))\b/;
+/** "In August 15 ..." or "By January 20 ...": a time word before the month leaves the number ambiguous. */
+const TIME_WORD_BEFORE = /(?:^|[^A-Za-z])(?:[Ii]n|[Bb]y|[Ss]ince|[Dd]uring|[Uu]ntil|[Tt]hrough|[Bb]efore|[Aa]fter)[ \t\u00a0]+$/;
+/** What follows "October, 2026" when the comma joins month and year, not when it ends a phrase. */
+const YEAR_END = /^(?:[.,;:!?)”"’']|\s*$|[ \t\u00a0]+(?:when|and|or|to|in|at|for|until|through|before|after|because|while|with|on|from|but|as|that)\b)/;
+/** "By October, 2026 had ..." -- the year starts the clause. */
+const YEAR_STARTS_CLAUSE = /^[ \t\u00a0]+(?:had|has|have|was|is|will|would|could|should|saw|brought|became|began|ended|marked|looks?|seems?|proved|might|may|must|can|did|does|promises?)\b/;
 
 const dateOrdinal: RuleInfo = {
   id: 'ap.date-ordinal', pack: 'ap', category: 'Dates', title: 'No “th” on dates',
@@ -44,22 +56,42 @@ export const apMonths: Rule = {
   related: [dateOrdinal, monthSpelled, monthYear],
   find(ctx) {
     return regexHits(ctx, DATE_RE, (m) => {
-      const [all, written, , comma, space, num, ordinal] = m;
+      const [matched, written, dot, comma, space, num, ordinal, tail] = m;
       const full = MONTH_ALIASES[written];
       if (!full) return null;
+      // A period after a full month name ends the sentence: "It ended in October. 12 players quit."
+      if (dot && written === full) return null;
       if (num.length === 4) {
+        if (tail) return null;
         const yr = Number(num);
         if (yr < 1800 || yr > 2200) return null;
-        return changed(m.index, all, `${full} ${num}`, { ruleId: monthYear.id });
+        const after = ctx.text.slice(m.index + matched.length, m.index + matched.length + 30);
+        let uncertain = false;
+        if (comma && !YEAR_END.test(after)) {
+          if (YEAR_STARTS_CLAUSE.test(after)) return null;
+          uncertain = true;
+        }
+        return changed(m.index, matched, `${full} ${num}`, { ruleId: monthYear.id, ...(uncertain && { uncertain }) });
       }
       const day = Number(num);
       if (day < 1 || day > 31 || comma) return null;
-      // "May" and "March" are also ordinary words; only treat them as months with a capital.
-      const fixed = `${MONTH_WITH_DATE[full]}${space.includes('\n') ? ' ' : space}${day}`;
+      // A range tail only counts when it really is a later day of the same month.
+      const tailMatch = /^[-–](\d{1,2})(st|nd|rd|th)?$/.exec(tail);
+      const endDay = tailMatch ? Number(tailMatch[1]) : 0;
+      const useTail = tailMatch !== null && endDay > day && endDay <= 31;
+      const all = useTail ? matched : matched.slice(0, matched.length - tail.length);
+      const fixed = `${MONTH_WITH_DATE[full]}${space}${day}${useTail ? `${tail[0]}${endDay}` : ''}`;
       let ruleId = 'ap.month-abbrev';
-      if (ordinal) ruleId = dateOrdinal.id;
+      if (ordinal || (useTail && tailMatch?.[2])) ruleId = dateOrdinal.id;
       else if (MONTH_WITH_DATE[full] === full) ruleId = monthSpelled.id;
-      return changed(m.index, all, fixed, { ruleId });
+      // "In August 15 students joined" is a count, not a date. With no ordinal to prove it's a day,
+      // a count-like word after the number, or "In/By/Since ..." before the month, makes it a card.
+      const end = m.index + all.length;
+      const after = ctx.text.slice(end, end + 30);
+      const before = ctx.text.slice(Math.max(0, m.index - 12), m.index);
+      const uncertain = !ordinal && !useTail && (COUNT_NOUN.test(after)
+        || (TIME_WORD_BEFORE.test(before) && /^[ \t\u00a0]+[a-z]/.test(after)));
+      return changed(m.index, all, fixed, { ruleId, ...(uncertain && { uncertain }) });
     });
   },
 };
@@ -137,6 +169,11 @@ export const apTimes: Rule = {
   },
 };
 
+/** A race time, not a clock time: "a 4:59 mile". */
+const RACE_TIME_AFTER = /^[ \u00a0-]+(?:miles?|mi|kilometers?|km|5K|10K|marathon|half-marathon|pace|splits?|laps?)\b/;
+/** A Bible verse, not a clock time: "John 3:16". */
+const VERSE_BEFORE = /\b(?:Genesis|Exodus|Leviticus|Deuteronomy|Joshua|Judges|Ruth|Samuel|Kings|Chronicles|Psalms?|Proverbs|Ecclesiastes|Isaiah|Jeremiah|Ezekiel|Daniel|Matthew|Mark|Luke|John|Acts|Romans|Corinthians|Galatians|Ephesians|Philippians|Colossians|Thessalonians|Timothy|Hebrews|James|Peter|Revelation)[ \u00a0]+$/;
+
 export const apTimeNoHalf: Rule = {
   id: 'ap.time-no-ampm', pack: 'ap', category: 'Times', title: 'Morning or evening?',
   safe: false, inQuotes: 'skip',
@@ -145,7 +182,10 @@ export const apTimeNoHalf: Rule = {
   find(ctx) {
     return regexHits(ctx, /\b(\d{1,2}):(\d{2})\b(?!\.\d|[\d:]|\s*(?:[AaPp]\.?\s?[Mm]\b|o’clock|o'clock|(?:-|–|to)\s*\d))/g, (m) => {
       if (Number(m[1]) > 12 || Number(m[2]) > 59) return null;
-      return { start: m.index, end: m.index + m[0].length, hint: 'Add a.m. or p.m.' };
+      const end = m.index + m[0].length;
+      if (RACE_TIME_AFTER.test(ctx.text.slice(end, end + 20))) return null; // "a 4:59 mile"
+      if (VERSE_BEFORE.test(ctx.text.slice(Math.max(0, m.index - 20), m.index))) return null; // "John 3:16"
+      return { start: m.index, end, hint: 'Add a.m. or p.m.' };
     });
   },
 };
@@ -177,7 +217,7 @@ const AP_STATE_ABBR: Record<string, string> = {
   'N.J.': 'New Jersey', 'N.M.': 'New Mexico', 'N.Y.': 'New York', 'N.C.': 'North Carolina',
   'N.D.': 'North Dakota', 'Okla.': 'Oklahoma', 'Ore.': 'Oregon', 'Pa.': 'Pennsylvania',
   'R.I.': 'Rhode Island', 'S.C.': 'South Carolina', 'S.D.': 'South Dakota', 'Tenn.': 'Tennessee',
-  'Vt.': 'Vermont', 'Va.': 'Virginia', 'Wash.': 'Washington', 'W.Va.': 'West Virginia',
+  'Vt.': 'Vermont', 'Va.': 'Virginia', 'Wash.': 'Washington', 'W.Va.': 'West Virginia', 'W. Va.': 'West Virginia',
   'Wis.': 'Wisconsin', 'Wyo.': 'Wyoming',
 };
 
@@ -251,13 +291,14 @@ const endsWithWord = (text: string, word: string) => text === word || text.endsW
  * suburbs ("North Las Vegas"), and same-named cities in other states ("Cleveland, Tennessee").
  */
 export function stateNotNeeded(city: string, stateFullName: string): boolean {
+  const big = STANDALONE_CITIES.find((c) => endsWithWord(city, c));
+  const before = big ? city.slice(0, city.length - big.length).trim().split(' ').pop() ?? '' : '';
+  const isBigCity = big !== undefined && !COMPASS_WORDS.has(before) && STANDALONE[big] === stateFullName;
+  // "New York, N.Y.": a stand-alone city that shares its state's name is still the city.
+  if (isBigCity && FULL_STATES.includes(big)) return true;
   if (FULL_STATES.some((st) => endsWithWord(city, st))) return false;
   if (stateFullName === HOME_STATE) return true;
-  const big = STANDALONE_CITIES.find((c) => endsWithWord(city, c));
-  if (!big) return false;
-  const before = city.slice(0, city.length - big.length).trim().split(' ').pop() ?? '';
-  if (COMPASS_WORDS.has(before)) return false;
-  return STANDALONE[big] === stateFullName;
+  return isBigCity;
 }
 
 /** What follows the state shows it's part of a name ("California Highway Patrol") or a list ("Washington and Oregon"). */
@@ -270,7 +311,7 @@ function stateIsPartOfSomethingElse(ctx: { text: string }, stateEnd: number, sta
 const ANY_STATE: Record<string, string> = { ...STATE_LOOKUP, ...Object.fromEntries(FULL_STATES.map((n) => [n, n])) };
 const anyStateAlt = Object.keys(ANY_STATE).sort((a, b) => b.length - a.length).map(escapeRe).join('|');
 const NOT_NEEDED_RE = new RegExp(
-  `\\b((?:[A-Z][a-z]+[ -])*St\\. Louis|[A-Z][a-z]+(?:[ -][A-Z][a-z]+){0,2}),[ \\u00a0]+(${anyStateAlt})(?=[\\s,;:)”"]|\\.(?![A-Za-z])|$)`,
+  `\\b((?:[A-Z][a-z]+[ -]){0,3}St\\. Louis|[A-Z][a-z]+(?:[ -][A-Z][a-z]+){0,2}),[ \\u00a0]+(${anyStateAlt})(?=[\\s,;:)”"]|\\.(?![A-Za-z])|$)`,
   'g',
 );
 
@@ -304,9 +345,12 @@ export const apMoney: Rule = {
   why: 'Write $5, not 5 dollars. Amounts under a dollar use the word: 5 cents. Big amounts: $4.35 million.',
   find(ctx) {
     return [
-      ...regexHits(ctx, /\$?(\d[\d,]*(?:\.\d+)?)((?:[ \u00a0]+(?:million|billion|trillion))?)[ \u00a0]+dollars?\b/g, (m) =>
+      // The lookbehind makes a match start only at the front of a number, so a long digit run is
+      // scanned once instead of once per digit.
+      ...regexHits(ctx, /\$?(?<![\d,.])(\d[\d,]*(?:\.\d+)?)((?:[ \u00a0]+(?:million|billion|trillion))?)[ \u00a0]+dollars?\b/g, (m) =>
         changed(m.index, m[0], `$${m[1]}${m[2]}`)),
-      ...regexHits(ctx, /\$0?\.(\d{2})\b(?![\d,])/g, (m) => {
+      // "$0.25 million" is a quarter of a million dollars, not 25 cents.
+      ...regexHits(ctx, /\$0?\.(\d{2})\b(?![\d,]|[ \u00a0]+(?:million|billion|trillion)\b)/g, (m) => {
         const cents = Number(m[1]);
         return cents > 0 ? changed(m.index, m[0], `${cents} cents`) : null;
       }),
@@ -323,6 +367,7 @@ const SPELL_OUT: Record<string, string> = {
   Rd: 'Road', Dr: 'Drive', Ln: 'Lane', Ct: 'Court', Cir: 'Circle', Pl: 'Place', Ter: 'Terrace', Pkwy: 'Parkway',
   Road: 'Road', Drive: 'Drive', Lane: 'Lane', Court: 'Court', Circle: 'Circle', Place: 'Place', Terrace: 'Terrace', Parkway: 'Parkway', Way: 'Way',
 };
+const FULL_SUFFIX = new Set(['Street', 'Avenue', 'Boulevard', 'Road', 'Drive', 'Lane', 'Court', 'Circle', 'Place', 'Terrace', 'Parkway', 'Way']);
 const COMPASS: Record<string, string> = { North: 'N.', South: 'S.', East: 'E.', West: 'W.', N: 'N.', S: 'S.', E: 'E.', W: 'W.' };
 
 const ADDRESS_RE = /\b(\d{1,6})[ \u00a0]+(?:(North|South|East|West|[NSEW])\.?[ \u00a0]+)?(\d{1,3}(?:st|nd|rd|th)|[A-Z][a-z]+(?:[ \u00a0][A-Z][a-z]+){0,2})[ \u00a0]+(Street|Avenue|Boulevard|Road|Drive|Lane|Court|Circle|Place|Terrace|Parkway|Way|St|Ave|Blvd|Rd|Dr|Ln|Ct|Cir|Pl|Ter|Pkwy)(\.?)(?![A-Za-z])/g;
@@ -335,14 +380,15 @@ export const apAddresses: Rule = {
   find(ctx) {
     const numbered = regexHits(ctx, ADDRESS_RE, (m) => {
       const [matched, num, compass, name, suffix, dot] = m;
-      // A period after a full word ("Circle.") ends the sentence; it isn't part of the address.
-      const all = dot && suffix.length > 4 ? matched.slice(0, -1) : matched;
+      // A period after a full word ("Road.", "Circle.") ends the sentence; it isn't part of the address.
+      const all = dot && FULL_SUFFIX.has(suffix) ? matched.slice(0, -1) : matched;
       const street = ORDINAL_WORDS[name] ?? name;
       const kind = ABBREVIATE[suffix] ?? SPELL_OUT[suffix];
       const dir = compass ? `${COMPASS[compass]} ` : '';
       const fixed = `${num} ${dir}${street} ${kind}`;
       if (fixed === all) return null;
-      return fixPeriods(ctx, { start: m.index, end: m.index + all.length, replacement: fixed });
+      const hit = fixPeriods(ctx, { start: m.index, end: m.index + all.length, replacement: fixed });
+      return hit.replacement === ctx.text.slice(hit.start, hit.end) ? null : hit;
     });
     const unnumbered = regexHits(ctx, /\b([A-Z][a-z]+(?:[ \u00a0][A-Z][a-z]+)?)[ \u00a0]+(Ave|Blvd)\.(?!\s*\d)/g, (m) => {
       if (/\d+[ \u00a0]+(?:[NSEW]\.[ \u00a0]+)?$/.test(ctx.text.slice(Math.max(0, m.index - 12), m.index))) return null;
@@ -411,12 +457,18 @@ export const apEllipsis: Rule = {
   reason: 'An ellipsis is three periods with a space on each side.',
   why: 'Treat ... like a word: musician ... You. Type three periods instead of the single … character.',
   find(ctx) {
-    return regexHits(ctx, /[ \t\u00a0]*(?:…|(?<!\.)\.\.\.(?!\.))[ \t\u00a0]*/g, (m) => {
+    // Leading spaces are taken only from the front of a run (the lookbehind), so a long run of
+    // spaces is scanned once, not once per space.
+    return regexHits(ctx, /(?:(?<![ \t\u00a0])[ \t\u00a0]+)?(?:…|(?<!\.)\.\.\.(?!\.))[ \t\u00a0]*/g, (m) => {
       const before = ctx.text[m.index - 1];
       const after = ctx.text[m.index + m[0].length];
       const atStart = before === undefined || before === '\n' || before === '“' || before === '"';
+      // "a … … b": the space before the second ellipsis was the first one's trailing space.
+      const spaceBefore = before === ' ' || before === '\t' || before === '\u00a0';
+      // No space before a comma, question mark or other closing punctuation: "We tried ..., and".
       const atEnd = after === undefined || after === '\n' || after === '”' || (after === '"' && before !== ' ');
-      const fixed = atStart ? '... ' : atEnd ? ' ...' : ' ... ';
+      const noTrail = /[,;:?!)]/.test(after ?? '') || (atEnd && !atStart);
+      const fixed = `${atStart || spaceBefore ? '' : ' '}...${noTrail ? '' : ' '}`;
       return changed(m.index, m[0], fixed);
     });
   },
