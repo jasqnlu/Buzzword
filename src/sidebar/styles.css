@@ -1,14 +1,14 @@
-/* Buzzword sidebar. Google Docs gives sidebars a fixed 300px column. */
+/* Buzzword sidebar. Google Docs gives sidebars a fixed 300px column.
+   --b-red, --b-red-ink, --nameplate, and --honey come from src/shared/tokens.css. */
 
 :root {
-  --b-red: #e0262d;       /* The Burlingame B logo red */
-  --b-red-ink: #b3161c;   /* red for small text, passes contrast on white */
   --ink: #202124;         /* Google Docs body text */
   --muted: #5f6368;
   --rule: #e2e2e0;
+  --control: #8d8d8a;     /* borders of controls and badges, 3.33:1 on white */
   --paper: #ffffff;
-  --honey: #f5b301;       /* Buzz's yellow */
   --honey-wash: #fff6d6;
+  --docs-green: #137333;  /* only for suggestions already in the doc, like Docs' own marks; 5.95:1 */
   --sans: 'Libre Franklin', Arial, sans-serif;
   --serif: 'Source Serif 4', Georgia, serif;
 }
@@ -23,7 +23,12 @@ html, body {
 }
 
 button { font: inherit; color: inherit; }
-:focus-visible { outline: 2px solid var(--b-red); outline-offset: 2px; }
+/* Focus is a black ring, never red: red means "wrong". #111 on white is 18.9:1. */
+:focus-visible {
+  outline: 2px solid var(--nameplate);
+  outline-offset: 2px;
+  scroll-margin-block: 12px; /* keep the ring clear of the popup's scroll edge */
+}
 
 .app { padding: 14px 14px 28px; }
 
@@ -34,7 +39,16 @@ button { font: inherit; color: inherit; }
   grid-template-columns: 76px 1fr;
   align-items: center;
   gap: 4px;
-  margin-bottom: 14px;
+  /* A thick-and-thin rule, like the paper's front-page nameplate. */
+  position: relative;
+  padding-bottom: 10px;
+  border-bottom: 3px solid var(--nameplate);
+  margin-bottom: 18px;
+}
+.masthead::after { /* the thin rule; absolute, so it never takes a grid cell */
+  content: '';
+  position: absolute; left: 0; right: 0; bottom: -6px;
+  border-bottom: 1px solid var(--nameplate);
 }
 .masthead .bee { width: 76px; height: auto; display: block; }
 .wordmark {
@@ -43,6 +57,7 @@ button { font: inherit; color: inherit; }
   font-size: 22px;
   letter-spacing: -0.02em;
   line-height: 1;
+  color: var(--nameplate);
 }
 .tagline {
   margin: 5px 0 0;
@@ -77,7 +92,7 @@ button { font: inherit; color: inherit; }
 }
 .btn-primary { background: var(--b-red); color: #fff; padding: 13px 12px; font-size: 15px; font-weight: 700; }
 .btn-primary:hover { background: var(--b-red-ink); }
-.btn-secondary { background: #fff; border: 1px solid #c8c8c6; padding: 8px 12px; }
+.btn-secondary { background: #fff; border: 1px solid var(--control); padding: 8px 12px; }
 .btn-secondary:hover { background: #f6f6f4; }
 .btn-hive {
   background: none;
@@ -101,8 +116,16 @@ button { font: inherit; color: inherit; }
   background: var(--honey-wash);
 }
 .status p { margin: 0; }
-.status .headline { font-weight: 800; font-size: 20px; letter-spacing: -0.01em; line-height: 1.2; }
-.status.is-error .headline { font-size: 16px; }
+/* The result is the top story, so it's set like a headline. */
+.status .headline {
+  font-family: var(--serif);
+  font-weight: 600;
+  font-size: 23px;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  font-variation-settings: 'opsz' 48;
+}
+.status.is-error .headline { font-size: 18px; }
 .tally { list-style: none; margin: 6px 0 0; padding: 0; line-height: 1.5; }
 .tally-you { font-weight: 600; }
 .status .detail { margin-top: 6px; color: var(--muted); font-size: 12px; }
@@ -134,12 +157,13 @@ button { font: inherit; color: inherit; }
 .group-head h2 { margin: 0; font-size: 13px; font-weight: 700; }
 .group-head .count { color: var(--muted); font-size: 12px; }
 /* What needs a person outranks what's already in the doc. */
-.group[data-group="flags"] .group-head h2 { font-size: 17px; font-weight: 800; letter-spacing: -0.01em; }
-.group[data-group="flags"] .group-head .count { color: var(--ink); font-size: 15px; font-weight: 700; }
+.group[data-group="flags"] .group-head h2 { font-size: 15px; font-weight: 800; letter-spacing: -0.01em; }
+.group[data-group="flags"] .group-head .count { color: var(--ink); font-size: 14px; font-weight: 700; }
 .group[data-group="suggested"] .group-head { border-bottom: 1px solid #c8c8c6; }
 .group[data-group="suggested"] .group-head h2 { font-weight: 600; }
 .group-head .chev { transition: transform .15s ease; display: inline-block; margin-left: 6px; }
 .group.is-collapsed .chev { transform: rotate(-90deg); }
+@media (prefers-reduced-motion: reduce) { .group-head .chev { transition: none; } }
 .group.is-collapsed .cards { display: none; }
 .group-note { margin: 6px 0 0; color: var(--muted); font-size: 11.5px; }
 
@@ -157,16 +181,24 @@ button { font: inherit; color: inherit; }
 }
 /* Card order: the rule's name is a quiet label, the fix is the headline, then the reason, then actions. */
 .card-title { margin: 0; font-weight: 600; font-size: 12px; color: var(--muted); }
+/* Badges stay quiet: plain AP, and The B marked with the logo's red dot instead of red text. */
 .pack {
   flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
   font-size: 10.5px;
   font-weight: 600;
-  color: var(--muted);
-  border: 1px solid var(--rule);
+  color: var(--ink);
+  border: 1px solid var(--control);
   border-radius: 3px;
   padding: 0 4px;
 }
-.pack-house { color: var(--b-red-ink); border-color: #f1c4c6; }
+.pack-house::before {
+  content: '';
+  width: 9px; height: 9px; border-radius: 50%;
+  background: var(--b-red);
+}
 
 /* The snippet reads like a copy editor's pencil marks on the draft. */
 .snippet {
@@ -205,10 +237,30 @@ button { font: inherit; color: inherit; }
 }
 .snippet .space { color: var(--b-red); }
 
-.reason { margin: 0; font-size: 12.5px; }
+.reason { margin: 0; font-size: 12.5px; color: #3c4043; } /* a little softer than the hint, so the hint leads */
 .hint { margin: 2px 0 0; font-size: 12px; color: var(--b-red-ink); }
 
 .hint.card-fix { margin: 0 0 4px; font-size: 13.5px; font-weight: 600; line-height: 1.35; }
+
+/* A question (an uncertain rule) isn't an error: a honey "?" and ink text, and a dotted underline
+   instead of the red squiggle. The "?" is decoration; the hint itself starts with the question. */
+.card.is-question .hint.card-fix {
+  color: var(--ink);
+  font-weight: 400; /* calmer than a fix; the honey "?" carries the signal */
+  position: relative;
+  padding-left: 22px;
+}
+.card.is-question .hint.card-fix::before {
+  content: '?';
+  position: absolute; left: 0; top: 1px;
+  width: 16px; height: 16px; border-radius: 50%;
+  background: var(--honey); color: var(--nameplate);
+  font: 800 11px/16px var(--sans); text-align: center;
+}
+.card.is-question .snippet mark {
+  text-decoration: underline dotted #8a6200; /* 5.07:1 on the honey wash */
+  text-decoration-thickness: 2px;
+}
 
 .note-line { margin: 4px 0 0; font-size: 12px; color: var(--muted); }
 
@@ -216,19 +268,23 @@ button { font: inherit; color: inherit; }
 .is-popup .masthead { grid-template-columns: 1fr; padding-right: 30px; margin-bottom: 12px; }
 .is-popup .masthead .bee { display: none; }
 
-.why {
+.why { /* a stylebook entry, the same as the Hive's: serif = the stylebook's voice */
   margin: 6px 0 0;
-  padding: 8px 10px;
-  background: #f7f7f5;
-  font-size: 12px;
-  color: #3c4043;
+  padding: 6px 10px;
+  background: #fff8e1;
+  border-left: 3px solid var(--honey);
+  font: 13.5px/1.5 var(--serif);
+  color: #3c4043; /* 9.85:1 */
 }
 .why[hidden] { display: none; }
 
-.card-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; margin-top: 8px; }
+/* Suggest gets its own row, so the secondary actions always fit on one line and Ignore stays last. */
+.card-primary { margin: 8px 0 0; }
+.card-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 14px; margin-top: 8px; }
 .link {
   background: none;
   border: 0;
+  min-height: 24px; /* WCAG 2.2 target size */
   padding: 4px 0;
   color: var(--muted);
   font-size: 12px;
@@ -248,8 +304,26 @@ button { font: inherit; color: inherit; }
 }
 .link-strong:hover { color: var(--b-red-ink); background: #fdeeee; }
 
+/* Already in the doc: compact, and marked in green like Docs' own suggestions. Red marks mean Buzzword's
+   proposal is still waiting for you; green means accept or reject it in the doc. */
+.group[data-group="suggested"] .card { padding: 10px 0 8px; }
+.group[data-group="suggested"] .snippet { font-size: 14px; margin: 2px 0; }
+.group[data-group="suggested"] .snippet ins {
+  font-size: 15px;
+  color: var(--docs-green);
+  background: none;
+  text-decoration: underline 1.5px var(--docs-green);
+  text-underline-offset: 3px;
+  margin-left: 3px; /* the caret is gone, so keep the struck and inserted text apart */
+}
+.group[data-group="suggested"] .snippet ins::before { content: none; }
+.group[data-group="suggested"] .snippet del {
+  color: var(--docs-green);
+  text-decoration-color: var(--docs-green);
+}
+
 .card.is-done { opacity: .55; }
-.card.is-done .card-actions { display: none; }
+.card.is-done .card-primary, .card.is-done .card-actions { display: none; }
 
 /* ------------------------------------------------------------ settings */
 

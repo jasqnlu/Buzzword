@@ -41,6 +41,11 @@ export function slotLabel(mode: RoundQuestion['mode'], i: number, count: number)
   return count > 1 ? `${slotWord(mode)} ${i + 1}: ` : '';
 }
 
+/** What a typed blank shows: the student's own answer once it's checked, the wrong text before. */
+export function blankValue(wrong: string, typed: string | undefined, checked: boolean): string {
+  return checked ? (typed ?? wrong) : wrong;
+}
+
 function startRound(app: HiveApp, focusRule?: string, prefs?: GamePrefs) {
   if (prefs?.style === 'story') return startCopyDesk(app);
   const timed = !!prefs?.timed;
@@ -66,6 +71,8 @@ function startRound(app: HiveApp, focusRule?: string, prefs?: GamePrefs) {
   let placement: Placement = startPlacement([], 0);
   let armed: string | null = null;
   let outcome: AnswerOutcome | null = null;
+  // What the student typed, so checked blanks show their answer next to the ✓ or ✕.
+  let typed: string[] = [];
   const listeners = new AbortController();
 
   const rq = () => round[index];
@@ -87,7 +94,8 @@ function startRound(app: HiveApp, focusRule?: string, prefs?: GamePrefs) {
     const mark = result ? (result.correct ? ' right' : ' wrong') : '';
     if (q.mode === 'pick' || q.mode === 'type') return `<mark>${show(slot.wrong, slot.ruleId)}</mark>`;
     if (q.mode === 'blanks') {
-      return `<input class="blank${mark}" data-slot="${i}" value="${esc(slot.wrong)}" aria-label="Blank ${i + 1}: fix “${esc(slot.wrong)}”" autocomplete="off" spellcheck="false" ${outcome ? 'disabled' : ''}>`;
+      // An input can't show ::after, so the ✓ or ✕ (right and wrong not by color alone) sits next to it.
+      return `<input class="blank${mark}" data-slot="${i}" value="${esc(blankValue(slot.wrong, typed[i], !!outcome))}" aria-label="Blank ${i + 1}: fix “${esc(slot.wrong)}”" autocomplete="off" spellcheck="false" ${outcome ? 'disabled' : ''}>${result ? `<span class="blank-mark${mark}" aria-hidden="true">${result.correct ? '✓' : '✕'}</span>` : ''}`;
     }
     const chip = placement.blanks[i];
     const label = chip ? `Blank ${i + 1}: ${chip}. Activate to take it out.` : `Blank ${i + 1}: empty${armed ? `. Activate to place ${armed}.` : ''}`;
@@ -160,6 +168,7 @@ function startRound(app: HiveApp, focusRule?: string, prefs?: GamePrefs) {
 
   function begin() {
     outcome = null;
+    typed = [];
     armed = null;
     const q = rq();
     placement = q.mode === 'drag' ? startPlacement(dragChips(q, rng), q.question.slots.length) : startPlacement([], 0);
@@ -178,6 +187,7 @@ function startRound(app: HiveApp, focusRule?: string, prefs?: GamePrefs) {
   function check(vals: string[]) {
     const q = rq();
     const now = Date.now();
+    typed = vals;
     const result = answerQuestion(app.state, q, vals, { day: localDay(new Date(now)), now, inRoundStreak: streak, settings: app.settings, noDrain: timed });
     app.state = result.state;
     outcome = result.outcome;

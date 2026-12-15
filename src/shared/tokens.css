@@ -1,0 +1,8 @@
+/* Colors shared by the panel and the Hive. scripts/build.mjs puts this file first in both pages' CSS. */
+
+:root {
+  --b-red: #e0262d;       /* The Burlingame B logo red: the main action, copyedit marks, definite fixes */
+  --b-red-ink: #b3161c;   /* red for small text, 6.89:1 on white */
+  --nameplate: #111;      /* black from the logo: wordmark, nameplate rules, focus ring */
+  --honey: #f5b301;       /* Buzz's yellow: questions, notes, the Hive */
+}

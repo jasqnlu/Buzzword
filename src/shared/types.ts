@@ -16,6 +16,8 @@ export interface CardIssue {
   original: string;
   replacement: string | null;
   hint?: string;
+  /** true = the hint asks the writer a question (an uncertain rule), so the card looks like a question, not a fix. */
+  ask?: true;
   /** false = the Hive has no questions for this rule yet. */
   quiz?: false;
   /** A few words before and after, for the card's snippet. */
@@ -77,12 +79,19 @@ export function toCard(issue: Issue, text: string, status: CardIssue['status'], 
     original: issue.original,
     replacement: issue.replacement,
     hint: issue.hint,
+    // A card with a fix (like fillers) keeps the fix look even if its hint asks; only fix-less questions look calm.
+    ...(issue.replacement == null && isQuestionHint(issue.hint) ? { ask: true as const } : {}),
     ...(issue.quiz === false ? { quiz: false as const } : {}),
     before,
     after,
     status,
     ...extra,
   };
+}
+
+/** Hints for uncertain rules ask the writer ("Is 30 an amount here? If so, …"); fixes tell them ("Add a.m. or p.m."). */
+export function isQuestionHint(hint: string | undefined): boolean {
+  return !!hint && /^(Is|Are|Does|Do|Did|Was|Were|Should|Has|Have|Can|Could|Would|Will)\b[^?]*\?/.test(hint.trim());
 }
 
 /** Short stable id for an issue: rule + text + a little context, hashed so it fits in document properties. */

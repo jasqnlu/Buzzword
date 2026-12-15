@@ -70,7 +70,7 @@ function render() {
         ${state.hasSelection ? '' : 'aria-describedby="sel-hint"'}>
         ${busy && v.mode === 'selection' ? 'Checking the selection…' : 'Check selection'}
       </button>
-      ${state.hive ? '<button class="btn btn-hive" data-act="visit-hive">Visit the hive 🍯</button>' : ''}
+      ${state.hive ? '<button class="btn btn-hive" data-act="visit-hive">Visit the hive <span aria-hidden="true">🍯</span></button>' : ''}
       ${state.hasSelection ? '' : '<p class="btn-hint" id="sel-hint">Select some text in the doc to check just that part.</p>'}
     </div>
 
@@ -172,7 +172,8 @@ function card(c: CardIssue, key: string, i: number): string {
   const packLabel = c.pack === 'ap' ? 'AP' : 'The B';
   const canSuggest = c.status === 'flag' && c.replacement !== null && c.docStart !== undefined;
   const whyOpen = state.openWhy.has(whyKey(key, c));
-  return `<li class="card" data-key="${key}" data-i="${i}">
+  // A question (an uncertain rule) gets a honey "?" and ink text; red stays for definite fixes.
+  return `<li class="card${c.ask ? ' is-question' : ''}" data-key="${key}" data-i="${i}">
     <div class="card-top">
       <h3 class="card-title">${esc(c.title)}</h3>
       <span class="pack ${c.pack === 'house' ? 'pack-house' : ''}" title="${c.pack === 'ap' ? 'AP Stylebook rule' : 'The B house-style rule'}">${packLabel}</span>
@@ -181,12 +182,12 @@ function card(c: CardIssue, key: string, i: number): string {
     ${c.hint ? `<p class="hint card-fix">${esc(c.hint)}</p>` : ''}
     <p class="reason">${esc(c.reason)}</p>
     <p class="why" id="why-${id}" ${whyOpen ? '' : 'hidden'}>${esc(c.why)}</p>
+    ${canSuggest ? '<p class="card-primary"><button class="link link-strong" data-act="suggest">Suggest this fix</button></p>' : ''}
     <div class="card-actions">
-      ${canSuggest ? '<button class="link link-strong" data-act="suggest">Suggest this fix</button>' : ''}
       <button class="link" data-act="show">${IS_POPUP ? 'Find in doc' : 'Show in doc'}</button>
-      ${c.status === 'flag' ? '<button class="link" data-act="ignore">Ignore</button>' : ''}
       <button class="link" data-act="why" data-target="why-${id}" aria-expanded="${whyOpen}" aria-controls="why-${id}">Why?</button>
-      ${state.hive && c.quiz !== false ? '<button class="link" data-act="practice">Practice this rule 🐝</button>' : ''}
+      ${state.hive && c.quiz !== false ? '<button class="link" data-act="practice" aria-label="Practice this rule in the Hive">Practice <span aria-hidden="true">🐝</span></button>' : ''}
+      ${c.status === 'flag' ? '<button class="link" data-act="ignore">Ignore</button>' : ''}
     </div>
   </li>`;
 }
@@ -325,7 +326,7 @@ function focusAfterRemoving(key: string, index: number) {
   const lis = document.querySelectorAll<HTMLElement>(`.card[data-key="${key}"]`);
   const li = lis[Math.min(index, lis.length - 1)];
   const target =
-    li?.querySelector<HTMLElement>('.card-actions button') ??
+    li?.querySelector<HTMLElement>('.card-primary button, .card-actions button') ??
     document.querySelector<HTMLElement>('.group-head') ??
     document.querySelector<HTMLElement>('.status .headline') ??
     document.querySelector<HTMLElement>('[data-act="check-story"]');

@@ -18,10 +18,12 @@ const bundle = async (entry, target = 'es2020') =>
 
 const logo = `data:image/jpeg;base64,${(await readFile(r('assets/burlingame-b-logo.jpg'))).toString('base64')}`;
 const beeCss = await readFile(r('src/sidebar/bee.css'), 'utf8');
-const css = (await readFile(r('src/sidebar/styles.css'), 'utf8')) + '\n' + beeCss;
+// Shared colors (the B's red, honey, the focus ring) come first, so the panel and the Hive can't drift apart.
+const tokensCss = await readFile(r('src/shared/tokens.css'), 'utf8');
+const css = tokensCss + '\n' + (await readFile(r('src/sidebar/styles.css'), 'utf8')) + '\n' + beeCss;
 const appJs = `var LOGO_SRC = ${JSON.stringify(logo)};\n${await bundle('src/sidebar/app.ts', 'es2019')}`;
 const fonts = `<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;600;700;800&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&display=swap">`;
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;600;700;800;900&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&display=swap">`;
 
 // ------------------------------------------------------------------ Chrome extension
 
@@ -66,7 +68,7 @@ ${fonts}
 );
 
 // The Hive: Buzzword's honeycomb game, opened in its own tab. Also copied to preview/ for local testing.
-const hiveCss = (await readFile(r('src/hive/hive.css'), 'utf8')) + '\n' + (await readFile(r('src/hive/modes.css'), 'utf8')) + '\n' + beeCss;
+const hiveCss = tokensCss + '\n' + (await readFile(r('src/hive/hive.css'), 'utf8')) + '\n' + (await readFile(r('src/hive/modes.css'), 'utf8')) + '\n' + beeCss;
 const hiveJs = await bundle('src/hive/main.ts', 'es2020');
 const hiveHtml = `<!doctype html>
 <html lang="en">
@@ -95,8 +97,7 @@ const { MASCOT_SVG } = await import('data:text/javascript,' + encodeURIComponent
 ));
 // sips doesn't understand CSS variables or display:none, so the icon gets plain colors and no hidden parts.
 const flatCss = beeCss
-  .replace(/var\(--honey\)/g, '#f5b301')
-  .replace(/var\(--b-red\)/g, '#e0262d')
+  .replace(/var\(--[\w-]+,\s*([^)]+)\)/g, '$1')
   .replace(/@media[\s\S]*$/, '');
 const iconMascot = MASCOT_SVG
   .replace(/<g class="eyes-happy">[\s\S]*?<\/g>/, '')
