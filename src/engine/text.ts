@@ -4,8 +4,11 @@ const OPEN_QUOTES = new Set(['“', '"']);
 const CLOSE_QUOTES = new Set(['”', '"']);
 
 /**
- * Finds direct-quote spans. Quotes never cross a paragraph break, which also
- * stops one unmatched quote from flipping the rest of the story.
+ * Finds direct-quote spans. A quote ends at a paragraph break, which stops one
+ * unmatched quote from flipping the rest of the story. The exception is a quote
+ * that runs over several paragraphs: by AP convention the first paragraph has no
+ * closing mark and the next one starts with an opening mark. Then the open quote
+ * covers the rest of its paragraph, and the next paragraph's quote starts anew.
  * Straight quotes: an opening " follows a space, a paragraph start or an
  * opening bracket; anything else is treated as closing.
  */
@@ -15,6 +18,7 @@ export function findQuoteSpans(text: string): Array<[number, number]> {
   for (let i = 0; i < text.length; i++) {
     const ch = text[i];
     if (ch === '\n') {
+      if (openAt >= 0 && continuesQuote(text, i)) spans.push([openAt, i]);
       openAt = -1;
       continue;
     }
@@ -28,6 +32,13 @@ export function findQuoteSpans(text: string): Array<[number, number]> {
     }
   }
   return spans;
+}
+
+/** After the line break at `at`, the next paragraph opens with a quotation mark. */
+function continuesQuote(text: string, at: number): boolean {
+  let i = at;
+  while (i < text.length && /\s/.test(text[i])) i++;
+  return OPEN_QUOTES.has(text[i]);
 }
 
 /** The quote and sentence-start tests for one text. */
