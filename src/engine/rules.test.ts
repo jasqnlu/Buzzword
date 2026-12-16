@@ -404,6 +404,8 @@ fixes('vice principal, adviser, website', [
   ['Ask the Vice Principal.', 'Ask the vice principal.'],
   ['The Vice Principal’s office is closed.', 'The vice principal’s office is closed.'],
   ['“We won,” said Vice Principal Dana Lee.', '“We won,” Vice Principal Dana Lee said.'],
+  ['“We won,” said Principal Jane Doe.', '“We won,” Principal Jane Doe said.'],
+  ['“We won,” said Principal Jane Doe Smith.', '“We won,” Principal Jane Doe Smith said.'],
   ['Our advisor approved it.', 'Our adviser approved it.'],
   ['Check the web site.', 'Check the website.'],
   ['Visit theburlingameb.org today.', 'Visit TheBurlingameB.org today.'],

@@ -26,8 +26,9 @@ export const apMillions: Rule = {
   reason: 'Use the word million or billion instead of a row of zeros.',
   why: 'Write $4 million, not $4,000,000, and 2.5 million people, not 2,500,000 people.',
   find(ctx) {
-    return regexHits(ctx, /(?<![\d,.])(\$?)(\d{1,3}),(\d)00,000(,000)?(?![\d]|,\d|\.\d)/g, (m) =>
-      changed(m.index, m[0], `${m[1]}${m[2]}${m[3] === '0' ? '' : `.${m[3]}`} ${m[4] ? 'billion' : 'million'}`));
+    // "$1,500,000.00" -> "$1.5 million": zero cents on dollars go too. Without a $, ".00" isn't money, so leave it.
+    return regexHits(ctx, /(?<![\d,.])(\$?)(\d{1,3}),(\d)00,000(,000)?(\.00)?(?![\d]|,\d|\.\d)/g, (m) =>
+      m[5] && !m[1] ? null : changed(m.index, m[0], `${m[1]}${m[2]}${m[3] === '0' ? '' : `.${m[3]}`} ${m[4] ? 'billion' : 'million'}`));
   },
 };
 

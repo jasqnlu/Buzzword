@@ -345,7 +345,7 @@ export const houseSaidVerbs: Rule = {
 // Subjects short enough to swap: optional class year or "<department> teacher", then 1–3 capitalized names.
 // "St. Clair" is one name word.
 const SPEAKER_NAME = `(?:St\\.[ \\u00a0]+)?${NAME_WORD}`;
-const SPEAKER = `((?:(?:freshman|sophomore|junior|senior|[a-z]+[ \\u00a0]+(?:teacher|coach)|teacher|coach|adviser|counselor|principal|[Vv]ice[ \\u00a0]principal|Vice[ \\u00a0]Principal)[ \\u00a0]+)?)(${SPEAKER_NAME}(?:[ \\u00a0]+${SPEAKER_NAME}){0,2})`;
+const SPEAKER = `((?:(?:freshman|sophomore|junior|senior|[a-z]+[ \\u00a0]+(?:teacher|coach)|teacher|coach|adviser|counselor|[Pp]rincipal|[Vv]ice[ \\u00a0]principal|Vice[ \\u00a0]Principal)[ \\u00a0]+)?)(${SPEAKER_NAME}(?:[ \\u00a0]+${SPEAKER_NAME}){0,2})`;
 /** A day or month after the name is when it was said, not part of the name: "said Kimura Friday." */
 const WHEN_WORD = /^(?:(?:Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day|Today|Tonight|Yesterday|Tomorrow|Jan|Feb|Mar|Apr|Aug|Sept?|Oct|Nov|Dec|January|February|March|April|May|June|July|August|September|October|November|December)$/;
 
