@@ -194,4 +194,44 @@ export const apSpelling: Rule = {
   },
 };
 
-export const AP_MORE_RULES: Rule[] = [apSmallNumbers, apMillions, apGradeHyphen, houseOxfordComma, apSeasons, apChildcare, apSpelling];
+/** Hand lookup, Dec. 15, 2026: vice titles are two words with no hyphen. Vice principal is house.vice-principal's. */
+export const apVice: Rule = {
+  id: 'ap.vice', pack: 'ap', category: 'People', title: 'No hyphen after vice',
+  safe: true, inQuotes: 'apply',
+  reason: 'Vice titles are two words, with no hyphen.',
+  why: 'Write vice president, vice chair and vice chancellor, not vice-president. Vice on its own (a vice-like grip) and vice versa aren’t titles.',
+  find(ctx) {
+    // Only the hyphen changes, so each word keeps its capital: Vice-President -> Vice President.
+    return regexHits(ctx, /(?<![\w@#/.-])(vice)-(president|chancellor|chair(?:wo)?m[ae]n|chairpersons?|chairs?)(s?)(?![\w-])/gi, (m) =>
+      changed(m.index, m[0], `${m[1]} ${m[2]}${m[3]}`));
+  },
+};
+
+const feet = (n: string) => `${n} ${n === '1' ? 'foot' : 'feet'}`;
+const inches = (n: string) => `${n} ${n === '1' ? 'inch' : 'inches'}`;
+/** Hand lookup, Dec. 15, 2026: heights use figures and spelled-out units, hyphenated before a noun. */
+export const apHeights: Rule = {
+  id: 'ap.heights', pack: 'ap', category: 'Numbers', title: 'Write out heights',
+  safe: false, inQuotes: 'apply', quiz: false,
+  reason: 'Spell out feet and inches instead of using marks.',
+  why: 'Write 6 feet, 2 inches tall, or a 6-foot-2-inch player before a noun. Not 6\'2". ' +
+    'Marks after a number can mean other things too, like minutes and seconds, so check that it’s a height.',
+  find(ctx) {
+    // 6'2", 6’2”, 5′11″, 6' 2", 6'2, 6''... and feet alone: 6'. Never 1990's or '90s: no digit or letter before.
+    return regexHits(ctx, /(?<![\w.,:$'’‘′])(\d{1,2})[  ]?['’′](?:[  ]?(\d{1,2}(?:\.\d+)?)(?:[  ]?(?:["”″]|['’′]{2}))?)?(?![\w'’′"”″])/g, (m) => {
+      const [, ft, inch] = m;
+      if (inch && Number(inch) >= 12) return null; // 3' 26" is minutes and seconds, not a height
+      if (!inch) {
+        // Feet alone: a ’ after a number may close a single quote (‘Score 6’) instead.
+        const open = ctx.text.lastIndexOf('‘', m.index);
+        if (open >= 0 && !ctx.text.slice(open, m.index).includes('’') && !/\n/.test(ctx.text.slice(open, m.index))) return null;
+      }
+      const whole = inch && Number(inch) !== 0;
+      const tall = whole ? `${feet(ft)}, ${inches(inch)} tall` : `${feet(ft)} tall`;
+      const noun = whole ? `a ${ft}-foot-${inch}-inch player` : `a ${ft}-foot player`;
+      return { start: m.index, end: m.index + m[0].length, hint: `Is this a height? Write it out: “${tall},” or “${noun}” before a noun.` };
+    });
+  },
+};
+
+export const AP_MORE_RULES: Rule[] = [apSmallNumbers, apMillions, apGradeHyphen, houseOxfordComma, apSeasons, apChildcare, apSpelling, apVice, apHeights];

@@ -39,13 +39,20 @@ export const PEOPLE_SOURCES: QuestionSource[] = [
     },
   },
   {
+    // Decided Dec. 15, 2026: capitalized right before a name, lowercase after a name or with no name.
     id: 'people.vice-principal',
     ruleIds: ['house.vice-principal'],
     make(rng) {
       const who = person(rng);
-      const shown = pick(rng, ['assistant principal', 'Vice Principal', 'vice-principal']);
-      return question(`people.vice-principal:${who}`, [`Students can pick up parking permits from `, 0, ` ${who}.`], [
-        slot('house.vice-principal', shown, ['vice principal'], ['assistant principal', 'Vice Principal', 'vice-principal']),
+      if (rng() < 0.5) {
+        const shown = pick(rng, ['Vice-Principal', 'vice-principal', 'Assistant Principal']);
+        return question(`people.vice-principal:before:${who}`, [`Students can pick up parking permits from `, 0, ` ${who}.`], [
+          slot('house.vice-principal', shown, ['Vice Principal'], ['Vice-Principal', 'vice-principal', 'Assistant Principal']),
+        ]);
+      }
+      const shown = pick(rng, ['Vice Principal', 'vice-principal', 'assistant principal']);
+      return question(`people.vice-principal:after:${who}`, [`${who}, the `, 0, `, hands out parking permits.`], [
+        slot('house.vice-principal', shown, ['vice principal'], ['Vice Principal', 'vice-principal', 'assistant principal']),
       ]);
     },
   },

@@ -134,7 +134,7 @@ Safe rules from The B guide (full list and tests in `house-rule-map.md`):
 | Rule | Wrong | Right |
 | --- | --- | --- |
 | Grade names | 10th graders | sophomores |
-| Vice principal | assistant principal, vice-principal | vice principal |
+| Vice principal | assistant principal, vice-principal, the Vice Principal said | vice principal (Vice Principal Dana Lee before a name) |
 | Adviser | advisor | adviser |
 | Website / site URL | web site, theburlingameb.org | website, TheBurlingameB.org |
 | One space | `said.  The` | `said. The` |

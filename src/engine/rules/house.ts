@@ -60,16 +60,65 @@ export const houseGrades: Rule = {
   },
 };
 
+// Not a person after a title: a day, a month or a small word ("met the vice principal Monday").
+const NOT_PERSON = /^(?:(?:Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day|January|February|March|April|May|June|July|August|September|October|November|December|I|The|A|An|This|That|On|In|At|And|But|Or|For|To)$/;
+
+/**
+ * What comes right after a title that ends at `end`: a person's name, other capitalized words
+ * ("Vice Principal Office," "Award") or nothing capitalized. `name` is the name, for hints.
+ */
+function afterTitle(ctx: TextContext, end: number): { kind: 'name' | 'other' | 'none'; name: string } {
+  const run = /^[ \u00a0]+(\p{Lu}[\p{L}’'.-]*(?:[ \u00a0]+\p{Lu}[\p{L}’'.-]*)*)/u.exec(ctx.text.slice(end, end + 80));
+  if (!run) return { kind: 'none', name: '' };
+  const name = /^\p{Lu}[\p{L}’'-]*(?:[ \u00a0]+(?:\p{Lu}\.|\p{Lu}[\p{L}’'-]*)){0,2}/u.exec(run[1])![0];
+  if (ctx.story.personAt(ctx.storyOffset + end + run[0].length - run[1].length)) return { kind: 'name', name };
+  // Stop at the end of the sentence: "Vice Principal Dana Lee. The Office ..." is still a name.
+  const words = run[1].split(/(?<=\p{L}{2})\.[ \u00a0]/u)[0].split(/[ \u00a0]+/).map((w) => w.replace(/[.’']+$/, ''));
+  if (NOT_PERSON.test(words[0]) || words.some((w) => COACH_NOT_NAME.test(w) || GROUP_WORD.test(w))) return { kind: 'other', name };
+  return { kind: 'name', name };
+}
+
+/** User's decision, Dec. 15, 2026: follow AP. Vice Principal Dana Lee, but Dana Lee, the vice principal. */
 export const houseVicePrincipal: Rule = {
   id: 'house.vice-principal', pack: 'house', category: 'People', title: 'Vice principal',
   safe: true, inQuotes: 'apply',
-  reason: 'Burlingame has vice principals: two words, no hyphen, lowercase.',
-  why: 'Not assistant principal, vice-principal or Vice Principal.',
+  reason: 'Burlingame has vice principals: two words, no hyphen. Capitalize it only right before a name.',
+  why: 'Write Vice Principal Dana Lee, but Dana Lee, the vice principal, and the vice principal said. Not assistant principal or vice-principal.',
   find(ctx) {
-    return regexHits(ctx, /\b(?:[Aa]ssistant[ \u00a0]+[Pp]rincipal|[Vv]ice-[Pp]rincipal|Vice[ \u00a0]+Principal)(s?)\b/g, (m) => {
-      const word = `vice principal${m[1]}`;
-      return changed(m.index, m[0], ctx.isSentenceStart(m.index) ? capitalize(word) : word);
+    /** The two words with no hyphen: capitals kept before a capitalized word, lowercase otherwise. */
+    const form = (start: number, end: number, v: string, p: string, s: string) => {
+      if (afterTitle(ctx, end).kind !== 'none') return `${v}ice ${p}rincipal${s}`;
+      const word = `vice principal${s}`;
+      return ctx.isSentenceStart(start) ? capitalize(word) : word;
+    };
+    const fixes = [
+      // vice-principal: only the hyphen is wrong, so this is always a sure fix.
+      ...regexHits(ctx, /\b([Vv])ice-([Pp])rincipal(s?)\b/g, (m) =>
+        changed(m.index, m[0], form(m.index, m.index + m[0].length, m[1], m[2], m[3]))),
+      // assistant principal: other schools do have them, so it's never sure.
+      ...regexHits(ctx, /\b([Aa])ssistant[ \u00a0]+([Pp])rincipal(s?)\b/g, (m) =>
+        changed(m.index, m[0], form(m.index, m.index + m[0].length, m[1] === 'A' ? 'V' : 'v', m[2], m[3]), { uncertain: true })),
+    ];
+    const capitalized = regexHits(ctx, /\bVice[ \u00a0]+Principal(s?)\b/g, (m) => {
+      const end = m.index + m[0].length;
+      const next = afterTitle(ctx, end);
+      if (next.kind === 'name') return null; // Vice Principal Dana Lee is right.
+      const rest = ctx.text.slice(end).replace(/^['’]s\b/, '');
+      // Sure only when nothing capitalized could follow: punctuation, a lowercase word or the end.
+      if (next.kind === 'none' && !/^[ \u00a0]+\p{Lu}/u.test(rest) && /^(?:[ \u00a0]+\p{Ll}|[ \u00a0]*[.,;:!?)”"’—–-]|\s*$)/u.test(rest)) {
+        const word = `vice principal${m[1]}`;
+        return changed(m.index, m[0], ctx.isSentenceStart(m.index) ? capitalize(word) : word);
+      }
+      return hit(m, { hint: `Is “${m[0]}” part of a name here, like an award or an office? If not, lowercase it: “vice principal${m[1]}.” Capitalize it only right before a person’s name: “Vice Principal Dana Lee.”` });
     });
+    // vice principal Dana Lee: a title right before a name is capitalized, but "the school's vice principal Dana Lee" is debatable.
+    const beforeName = regexHits(ctx, /\b([Vv])ice[ \u00a0]+principal(s?)(?=[ \u00a0]+\p{Lu})/gu, (m) => {
+      const next = afterTitle(ctx, m.index + m[0].length);
+      if (next.kind !== 'name') return null;
+      const name = m[2] ? 'Dana Lee' : next.name;
+      return hit(m, { hint: `Is this a title right before a name? If so, capitalize it: “Vice Principal ${name}.” Lowercase it after a name or with no name: “${name}, the vice principal.”` });
+    });
+    return [...fixes, ...capitalized, ...beforeName];
   },
 };
 
@@ -296,7 +345,7 @@ export const houseSaidVerbs: Rule = {
 // Subjects short enough to swap: optional class year or "<department> teacher", then 1–3 capitalized names.
 // "St. Clair" is one name word.
 const SPEAKER_NAME = `(?:St\\.[ \\u00a0]+)?${NAME_WORD}`;
-const SPEAKER = `((?:(?:freshman|sophomore|junior|senior|[a-z]+[ \\u00a0]+(?:teacher|coach)|teacher|coach|adviser|counselor|principal|vice[ \\u00a0]principal)[ \\u00a0]+)?)(${SPEAKER_NAME}(?:[ \\u00a0]+${SPEAKER_NAME}){0,2})`;
+const SPEAKER = `((?:(?:freshman|sophomore|junior|senior|[a-z]+[ \\u00a0]+(?:teacher|coach)|teacher|coach|adviser|counselor|principal|[Vv]ice[ \\u00a0]principal|Vice[ \\u00a0]Principal)[ \\u00a0]+)?)(${SPEAKER_NAME}(?:[ \\u00a0]+${SPEAKER_NAME}){0,2})`;
 /** A day or month after the name is when it was said, not part of the name: "said Kimura Friday." */
 const WHEN_WORD = /^(?:(?:Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day|Today|Tonight|Yesterday|Tomorrow|Jan|Feb|Mar|Apr|Aug|Sept?|Oct|Nov|Dec|January|February|March|April|May|June|July|August|September|October|November|December)$/;
 
@@ -351,8 +400,11 @@ export const housePunctInsideQuotes: Rule = {
   why: 'Write “great,” she said, not “great”, she said.',
   find(ctx) {
     return [
-      // A straight " right after a digit is an inch mark (55", 6'2"), not a closing quote.
-      ...regexHits(ctx, /(?<=[A-Za-z0-9!?])(”|")([.,])/g, (m) => (m[1] === '"' && /\d/.test(ctx.text[m.index - 1]) ? null : hit(m, { replacement: `${m[2]}${m[1]}` }))),
+      // A straight " right after a digit is an inch mark (55", 6'2"), not a closing quote. So is a
+      // curly one after feet and inches (6’2”), which ap.heights asks about.
+      ...regexHits(ctx, /(?<=[A-Za-z0-9!?])(”|")([.,])/g, (m) => (
+        (m[1] === '"' && /\d/.test(ctx.text[m.index - 1])) || /\d[ \u00a0]?['’′][ \u00a0]?\d{1,2}(?:\.\d+)?$/.test(ctx.text.slice(Math.max(0, m.index - 12), m.index))
+          ? null : hit(m, { replacement: `${m[2]}${m[1]}` }))),
       // A comma after a nested single quote goes inside it: “It was ‘amazing,’” not “It was ‘amazing’,”
       // Only when a ‘ opens inside the same quote, so a plural possessive (“the Smiths’,”) is left alone.
       ...regexHits(ctx, /(?<=[A-Za-z0-9!?])(’)(,)(?=[”"])/g, (m) => {

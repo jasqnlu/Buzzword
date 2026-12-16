@@ -2,7 +2,7 @@
 
 import { pick } from '../rng';
 import type { QuestionSource, Rng } from './types';
-import { CLUBS, EVENTS, PLACES, int, numberWords, question, slot } from './words';
+import { CLUBS, EVENTS, PLACES, capitalize, int, numberWords, person, question, slot } from './words';
 
 const THINGS = ['new members', 'volunteers', 'judges', 'teachers', 'speakers'];
 const LISTS: Array<[string, string, string]> = [
@@ -109,6 +109,17 @@ export const AP_MORE_SOURCES: QuestionSource[] = [
         slot('ap.small-numbers', `${n}`, [numberWords(n)], [`${n}`, `0${n}`]),
         slot('ap.percent', wrong, [right], [wrong, `${p} per cent`]),
         slot('ap.seasons', s, [s.toLowerCase()], [s, s.toUpperCase()]),
+      ]);
+    },
+  },
+  {
+    id: 'apmore.vice', ruleIds: ['ap.vice'],
+    make(rng) {
+      const title = pick(rng, ['president', 'chair', 'president', 'chairwoman', 'chairman']);
+      const who = person(rng);
+      const club = pick(rng, CLUBS);
+      return question(`apmore.vice:${title}${who}${club}`, [`${who} was elected `, 0, ` of the ${club} on Friday.`], [
+        slot('ap.vice', `vice-${title}`, [`vice ${title}`], [`vice-${title}`, `Vice-${capitalize(title)}`]),
       ]);
     },
   },

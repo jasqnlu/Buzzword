@@ -17,6 +17,17 @@ export const NUMBER_SOURCES: QuestionSource[] = [
     },
   },
   {
+    id: 'numbers.zero-cents',
+    ruleIds: ['ap.money'],
+    make(rng) {
+      const n = amount(rng);
+      const event = pick(rng, EVENTS);
+      return question(`numbers.zero-cents:${n}`, [`Tickets for the ${event} cost `, 0, ' at the door.'], [
+        slot('ap.money', `$${n}.00`, [`$${n}`], [`$${n}.00`, `${n} dollars`, `$${n}.00 dollars`]),
+      ]);
+    },
+  },
+  {
     id: 'numbers.cents',
     ruleIds: ['ap.money'],
     make(rng) {
