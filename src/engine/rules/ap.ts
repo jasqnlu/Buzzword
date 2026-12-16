@@ -338,17 +338,24 @@ export const apStateNotNeeded: Rule = {
 // Money
 // ---------------------------------------------------------------------------
 
+const NOT_AFTER_ZERO_CENTS = '(?!\\d|[.,]\\d)(?![ \\u00a0]+(?:million|billion|trillion)\\b)(?![-–]\\$?[\\d,.]+[ \\u00a0]+(?:million|billion|trillion)\\b)';
+const ZERO_CENTS = new RegExp(`(?:(?<=(?<![\\w/.$-])\\$)|(?<=\\$\\d[\\d,]*(?:\\.\\d\\d)?[-–]\\$?))(\\d[\\d,]*)\\.00${NOT_AFTER_ZERO_CENTS}`, 'g');
+const dropZeroCents = (n: string) => (/^\d[\d,]*\.00$/.test(n) && !/^0+\./.test(n) && n.replace(/,/g, '').length <= 9 ? n.slice(0, -3) : n);
+
 export const apMoney: Rule = {
   id: 'ap.money', pack: 'ap', category: 'Numbers', title: 'Money',
   safe: true, inQuotes: 'apply',
   reason: 'Use the $ sign and figures for dollar amounts.',
-  why: 'Write $5, not 5 dollars. Amounts under a dollar use the word: 5 cents. Big amounts: $4.35 million.',
+  why: 'Write $5, not 5 dollars or $5.00. Keep cents only when there are some: $38.01. Amounts under a dollar use the word: 5 cents. Big amounts: $4.35 million.',
   find(ctx) {
     return [
       // The lookbehind makes a match start only at the front of a number, so a long digit run is
       // scanned once instead of once per digit.
       ...regexHits(ctx, /\$?(?<![\d,.])(\d[\d,]*(?:\.\d+)?)((?:[ \u00a0]+(?:million|billion|trillion))?)[ \u00a0]+dollars?\b/g, (m) =>
-        changed(m.index, m[0], `$${m[1]}${m[2]}`)),
+        changed(m.index, m[0], `$${m[2] ? m[1] : dropZeroCents(m[1])}${m[2]}`)),
+      // $5.00 -> $5, and both ends of $5.00-7.00. "$5.00 million" is a different problem, and $0.00 is left alone.
+      // So is $1,500,000.00: an exact figure that big is ap.millions' call.
+      ...regexHits(ctx, ZERO_CENTS, (m) => (/^0+$/.test(m[1]) || m[1].replace(/,/g, '').length > 6 ? null : changed(m.index, m[0], m[1]))),
       // "$0.25 million" is a quarter of a million dollars, not 25 cents.
       ...regexHits(ctx, /\$0?\.(\d{2})\b(?![\d,]|[ \u00a0]+(?:million|billion|trillion)\b)/g, (m) => {
         const cents = Number(m[1]);

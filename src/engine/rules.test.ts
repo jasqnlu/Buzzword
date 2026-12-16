@@ -84,6 +84,66 @@ fixes('money', [
 ]);
 clean('money', 'ap.money', ['Tickets cost $5.', 'It costs 5 cents.', 'Dollars are flowing.']);
 
+// $5.00 -> $5 (decided Dec. 15, 2026): keep cents only when there are some.
+fixes('no .00 on whole dollars', [
+  ['Tickets cost $5.00 each.', 'Tickets cost $5 each.'],
+  ['The ASB budget is $1,000.00 this year.', 'The ASB budget is $1,000 this year.'],
+  ['Tickets cost $25.00.', 'Tickets cost $25.'],
+  ['Shirts cost $5.00-$7.50.', 'Shirts cost $5-$7.50.'],
+  ['Shirts cost $5.00-7.00.', 'Shirts cost $5-7.'],
+  ['Shirts cost $5.50-$7.00.', 'Shirts cost $5.50-$7.'],
+  ['Tickets cost 5.00 dollars.', 'Tickets cost $5.'],
+  ['“Tickets are $5.00,” Lee said.', '“Tickets are $5,” Lee said.'],
+  ['Pay $5.00 Friday.', 'Pay $5 Friday.'],
+]);
+clean('no .00 on whole dollars', 'ap.money', [
+  'Tickets cost $5.50.', 'It costs $38.01.', 'Tickets cost $0.00 for students.', 'The bond is $5.00 million.', 'It was $5.00-7.00 million.',
+  'It costs $5.001 now.', 'Got $5.00.50 back.', 'Visit example.com/$5.00 now.', 'The donation was $1,500,000.00.',
+]);
+
+// ---------------------------------------------------------------- AP: heights (hand lookup, Dec. 15, 2026)
+
+flags('heights', 'ap.heights', [
+  'The center is 6\'2" tall.', 'She is 5′11″.', 'He is 6’2”.', 'He is 6\' 2" tall.', 'He is 6\'2 and fast.',
+  'The 6\' wall fell.', 'Lee, who is 6’, blocked it.', '“He’s 6’4”,” Lee said.', 'He is 5\'7.5".',
+]);
+clean('heights', 'ap.heights', [
+  'The center is 6 feet, 2 inches tall.', 'The 6-foot-2-inch center scored.', 'The ’90s were great.', 'It was a hit in the 1990s.',
+  'They played rock ’n’ roll.', 'They played rock \'n\' roll.', 'It\'s fine.', 'Class of ’26 won.', '“We scored 6,” she said.',
+  '“We scored 6.”', 'He bought a 55" TV.', 'The 49ers\' win was big.', 'She said ‘We need 6’ before the game.', 'She ran 3\' 26" in the mile.',
+  'The dance starts at 4:30 p.m.', 'Grades 9-12 voted.',
+]);
+describe('heights cards', () => {
+  it('builds the hint from the numbers and offers no fix', () => {
+    const i = check('The center is 6\'2" tall.').find((x) => x.ruleId === 'ap.heights')!;
+    expect(i.replacement).toBeNull();
+    expect(i.hint).toBe('Is this a height? Write it out: “6 feet, 2 inches tall,” or “a 6-foot-2-inch player” before a noun.');
+    expect(check('A 1\' gap.').find((x) => x.ruleId === 'ap.heights')!.hint).toContain('“1 foot tall,” or “a 1-foot player”');
+  });
+  it('leaves the inch mark alone for the comma rule', () => {
+    expect(fixAll('He is 6’2”, Lee said.')).toBe('He is 6’2”, Lee said.');
+    expect(fixAll('He is 6\'2", Lee said.')).toBe('He is 6\'2", Lee said.');
+  });
+});
+
+// ---------------------------------------------------------------- AP: vice titles (hand lookup, Dec. 15, 2026)
+
+fixes('vice titles', [
+  ['Sam Ortega was elected vice-president on Friday.', 'Sam Ortega was elected vice president on Friday.'],
+  ['Vice-President Maya Chen spoke.', 'Vice President Maya Chen spoke.'],
+  ['The two vice-presidents met.', 'The two vice presidents met.'],
+  ['The vice-chair and the Vice-Chairman met.', 'The vice chair and the Vice Chairman met.'],
+  ['She is the vice-chairwoman.', 'She is the vice chairwoman.'],
+  ['The Vice-Chancellor visited.', 'The Vice Chancellor visited.'],
+  ['The vice-principal spoke.', 'The vice principal spoke.'],
+  ['“Our vice-president rocks,” Lee said.', '“Our vice president rocks,” Lee said.'],
+]);
+clean('vice titles', 'ap.vice', [
+  'The vice principal spoke.', 'Vice Principal Sam Ortega spoke.', 'The vice president spoke.', 'It works vice-versa.', 'It works vice versa.',
+  'She held it in a vice-like grip.', 'Gambling was his vice.', 'The ex-vice-president spoke.', 'Read vice-president.com today.',
+  'Follow @vice-president now.', 'The vice-presidential race is close.',
+]);
+
 // ---------------------------------------------------------------- AP: times
 
 fixes('times', [
@@ -335,11 +395,43 @@ describe('class years and job titles near names', () => {
 
 fixes('vice principal, adviser, website', [
   ['Ask the vice-principal.', 'Ask the vice principal.'],
+  ['The Vice-Principal said no.', 'The vice principal said no.'],
+  ['Vice-principal hours start Monday.', 'Vice principal hours start Monday.'],
+  ['Vice-Principal Dana Lee spoke.', 'Vice Principal Dana Lee spoke.'],
+  ['The Vice Principal said no.', 'The vice principal said no.'],
+  ['Our Vice Principal, Dana Lee, spoke.', 'Our vice principal, Dana Lee, spoke.'],
+  ['Dana Lee, the Vice Principal, spoke.', 'Dana Lee, the vice principal, spoke.'],
+  ['Ask the Vice Principal.', 'Ask the vice principal.'],
+  ['The Vice Principal’s office is closed.', 'The vice principal’s office is closed.'],
+  ['“We won,” said Vice Principal Dana Lee.', '“We won,” Vice Principal Dana Lee said.'],
+  ['“We won,” said Principal Jane Doe.', '“We won,” Principal Jane Doe said.'],
+  ['“We won,” said Principal Jane Doe Smith.', '“We won,” Principal Jane Doe Smith said.'],
   ['Our advisor approved it.', 'Our adviser approved it.'],
   ['Check the web site.', 'Check the website.'],
   ['Visit theburlingameb.org today.', 'Visit TheBurlingameB.org today.'],
   ['They toured UCSC.', 'They toured UC Santa Cruz.'],
 ]);
+// Decided Dec. 15, 2026: follow AP. A title right before a name is capitalized.
+describe('vice principal before a name', () => {
+  it.each([
+    'Vice Principal Dana Lee spoke.', 'The assembly opened with Vice Principal Sam Ortega.', 'Vice Principals Dana Lee and Sam Ortega spoke.',
+    'Dana Lee, the vice principal, spoke.', 'The vice principal said no.', 'We met the vice principal Monday.',
+  ])('no rule flags %s', (text) => expect(check(text)).toEqual([]));
+  it.each([
+    ['The phone policy was written by vice principal Sam Ortega.', 'vice principal', 'Is this a title right before a name? If so, capitalize it: “Vice Principal Sam Ortega.” Lowercase it after a name or with no name: “Sam Ortega, the vice principal.”'],
+    ['Vice principal Dana Lee spoke.', 'Vice principal', 'Is this a title right before a name? If so, capitalize it: “Vice Principal Dana Lee.” Lowercase it after a name or with no name: “Dana Lee, the vice principal.”'],
+    ['The Vice Principal Office is closed.', 'Vice Principal', 'Is “Vice Principal” part of a name here, like an award or an office? If not, lowercase it: “vice principal.” Capitalize it only right before a person’s name: “Vice Principal Dana Lee.”'],
+    ['The Vice Principal’s Office is closed.', 'Vice Principal', 'Is “Vice Principal” part of a name here, like an award or an office? If not, lowercase it: “vice principal.” Capitalize it only right before a person’s name: “Vice Principal Dana Lee.”'],
+  ])('asks about %s', (text, original, hint) => {
+    const found = check(text).filter((i) => i.ruleId === 'house.vice-principal');
+    expect(found).toHaveLength(1);
+    expect(found[0]).toMatchObject({ safe: false, replacement: null, original, hint });
+    expect(fixAll(text)).toBe(text);
+  });
+  it('keeps an assistant principal fix as an alert, capitalized before a name', () => {
+    expect(check('Assistant Principal Sam Ortega spoke.').find((i) => i.ruleId === 'house.vice-principal')).toMatchObject({ safe: false, replacement: 'Vice Principal' });
+  });
+});
 flags('Mr. and Mrs.', 'house.honorifics', ['Mr. Smith teaches math.']);
 flags('school name', 'house.school-name', ['Burlingame High School graduate Alex Moreno performed.']);
 flags('room number', 'house.room-number', ['The club meets in Room A-112.']);

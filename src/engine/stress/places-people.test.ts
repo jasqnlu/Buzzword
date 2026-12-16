@@ -349,12 +349,19 @@ describe('People: titles', () => {
     'They heard from Professor Dana Lee.',
   ]);
 
-  fixes('vice principal', [
-    ['The vice-principal spoke.', 'The vice principal spoke.'],
-  ]);
-  flags('vice principal: capitalized or assistant is a card', 'house.vice-principal', [
+  // Decided Dec. 15, 2026: follow AP. Capitalized right before a name, lowercase after a name or with no name.
+  untouched('vice principal before a name is capitalized', [
     'Vice Principal Sam Ortega spoke.',
     'The assembly opened with Vice Principal Sam Ortega.',
+    'Sam Ortega, the vice principal, spoke.',
+  ]);
+  fixes('vice principal', [
+    ['The vice-principal spoke.', 'The vice principal spoke.'],
+    ['Vice-Principal Sam Ortega spoke.', 'Vice Principal Sam Ortega spoke.'],
+    ['The Vice Principal spoke.', 'The vice principal spoke.'],
+  ]);
+  flags('vice principal: lowercase before a name, or assistant, is a card', 'house.vice-principal', [
+    'The assembly opened with vice principal Sam Ortega.',
     'Assistant Principal Sam Ortega spoke.',
     'The assistant principal spoke.',
     '“The vice-principal was great,” Brooks said.',

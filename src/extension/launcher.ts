@@ -44,8 +44,11 @@ const LAUNCHER_CSS = /* css */ `
   place-items: center;
   transition: transform .15s ease, box-shadow .15s ease;
 }
-.bee-button:hover { transform: translateY(-2px) rotate(-4deg); box-shadow: 0 4px 12px rgba(60, 64, 67, .35); }
-.bee-button:focus-visible { outline: 3px solid var(--b-red); outline-offset: 3px; }
+.bee-button:hover { box-shadow: 0 4px 12px rgba(60, 64, 67, .35); }
+@media (prefers-reduced-motion: no-preference) {
+  .bee-button:hover { transform: translateY(-2px) rotate(-4deg); }
+}
+.bee-button:focus-visible { outline: 3px solid #111; outline-offset: 3px; }
 .bee-button .bee { width: 54px; height: auto; margin: 2px 0 0 -2px; }
 
 .badge {
@@ -57,13 +60,13 @@ const LAUNCHER_CSS = /* css */ `
   padding: 0 6px;
   border-radius: 11px;
   border: 2px solid #fff;
-  background: var(--b-red);
+  background: var(--b-red, #e0262d);
   color: #fff;
   font: 700 12px/18px 'Libre Franklin', Arial, sans-serif;
   text-align: center;
 }
 .badge[hidden] { display: none; }
-.badge.is-zero { background: #000; color: var(--honey); }
+.badge.is-zero { background: #000; color: var(--honey, #f5b301); }
 
 .popup {
   position: absolute;
@@ -101,7 +104,7 @@ const LAUNCHER_CSS = /* css */ `
   cursor: pointer;
 }
 .close:hover { background: #f1f3f4; color: #202124; }
-.close:focus-visible { outline: 3px solid var(--b-red); outline-offset: 1px; }
+.close:focus-visible { outline: 3px solid #111; outline-offset: 1px; }
 .slot { display: block; width: 100%; height: 100%; overflow: auto; }
 ::slotted(*) { display: block; width: 100%; min-height: 100%; border: 0; }
 ::slotted(iframe) { height: 100%; }

@@ -244,6 +244,9 @@ fixes('money', [
 
 fixes('millions and billions', [
   ['The district received $1,500,000 from the state.', 'The district received $1.5 million from the state.'],
+  ['The donation was $1,500,000.00.', 'The donation was $1.5 million.'],
+  ['It cost $2,000,000.00 total.', 'It cost $2 million total.'],
+  ['It was $3,000,000,000.00.', 'It was $3 billion.'],
   ['The district received $2,000,000 from the state.', 'The district received $2 million from the state.'],
   ['The video has 1,000,000 views.', 'The video has 1 million views.'],
   ['The school raised $1,200,000 for the gym.', 'The school raised $1.2 million for the gym.'],
@@ -267,7 +270,8 @@ unchanged('correct money', [
   'The budget grew from $3 million to $3.4 million.',
   'The ASB budget is $25,000.',
   'The drive raised $3,400.',
-  'The donation was $1,500,000.00.',
+  'We counted 1,500,000.00 grains.',
+  'It was $1,500,000.50.',
   'Prom tickets cost $85 with an ASB card and $95 without.',
   'The robotics team needs $12,000 to travel to Houston.',
   'The district faces a $4.2 million deficit.',

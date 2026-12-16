@@ -83,7 +83,7 @@ export function renderBoard(v: BoardView): string {
       <svg class="trails" viewBox="0 0 600 400" preserveAspectRatio="none" aria-hidden="true">
         <path d="M20 380 C120 330 90 250 190 230" /><path d="M590 30 C520 80 560 140 470 160" />
       </svg>
-      <p class="board-lead">Or pick a cell to practice one rule.${glowing ? ` <span class="glow-note">Red glow: ${glowing} ${glowing === 1 ? 'rule' : 'rules'} from your drafts</span>` : ''}</p>
+      <p class="board-lead">Or pick a cell to practice one rule.${glowing ? ` <span class="glow-note">Red dot: ${glowing} ${glowing === 1 ? 'rule' : 'rules'} from your drafts</span>` : ''}</p>
       <div class="combs">${combs}</div>
       ${beeSvg('fly fly-2')}${beeSvg('fly fly-3')}
     </div>`;

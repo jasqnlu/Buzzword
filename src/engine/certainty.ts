@@ -8,7 +8,7 @@ import type { Hit, TextContext } from './types';
 const WORD_CHOICE = new Set(['house.grade-names', 'house.vice-principal', 'house.jv', 'house.adviser', 'ap.money']);
 /** Spellings that are often part of a proper name when capitalized mid-sentence. */
 const MAYBE_NAME = new Set(['ap.ok', 'ap.toward', 'ap.email', 'ap.healthcare', 'ap.asylum-seeker', 'ap.grade-hyphen',
-  'house.adviser', 'house.website', 'house.vice-principal', 'house.jv', 'house.grade-names']);
+  'house.adviser', 'house.website', 'house.jv', 'house.grade-names']);
 /** A capitalized word right after these usually means a name: "Oct. 7th Foundation", "5 AM Club". */
 const NAME_AFTER = new Set(['ap.date-ordinal', 'ap.month-abbrev', 'ap.month-spelled', 'ap.month-year', 'ap.times', 'ap.millions', 'ap.percent', 'ap.money', 'house.ucsc', 'house.noon-midnight']);
 const CALENDAR = /^(?:Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day|^(?:Jan|Feb|March|April|May|June|July|Aug|Sept|Oct|Nov|Dec)/;
@@ -36,9 +36,11 @@ export function isUncertain(ctx: TextContext, id: string, hit: Hit): boolean {
   const prevWord = /([A-Za-z’']+)[ \u00a0]+$/.exec(before)?.[1];
 
   if (!['house.one-space', 'house.punct-inside-quotes', 'ap.ellipsis'].includes(id) && inTitle(ctx, hit.start, hit.end)) return true;
-  if (WORD_CHOICE.has(id) && ctx.inQuote(hit.start)) return true;
+  // $5.00 -> $5 only drops zeros: formatting, not the speaker's words, and no name can change it.
+  const zeroCents = id === 'ap.money' && /^[\d,]+\.00$/.test(original) && hit.replacement === original.slice(0, -3);
+  if (WORD_CHOICE.has(id) && ctx.inQuote(hit.start) && !zeroCents) return true;
   if (MAYBE_NAME.has(id) && /^[A-Z]/.test(original) && (!ctx.isSentenceStart(hit.start) || (nextWord && id !== 'ap.ok'))) return true;
-  if (NAME_AFTER.has(id) && nextWord && nextWord !== 'I' && !CALENDAR.test(nextWord) && !/\.$/.test(original)) return true;
+  if (NAME_AFTER.has(id) && !zeroCents && nextWord && nextWord !== 'I' && !CALENDAR.test(nextWord) && !/\.$/.test(original)) return true;
 
   switch (id) {
     case 'ap.date-ordinal': return /^[ \u00a0-]*grade/.test(after); // "May 3rd graders enter?"
@@ -48,7 +50,6 @@ export function isUncertain(ctx: TextContext, id: string, hit: Hit): boolean {
     // "In 2026 Main Street closed", and "100 West Place Street" where West is part of the name.
     case 'ap.addresses': return /^(?:1[89]|20)\d\d\s/.test(original) || /^\d+\s+(?:North|South|East|West)\s+[A-Z]/.test(original);
     case 'house.noon-midnight': return /midnight/.test(hit.replacement ?? ''); // which day is it?
-    case 'house.vice-principal': return !/^vice-principal/i.test(original); // other schools do have assistant principals
     case 'house.coach-lower': return /^Coach$/.test(original) || prevWord === 'a';
     case 'house.blue-devils': return /['’]s$/.test(original) || !/[BD]/.test(original);
     case 'house.said-verbs': return !PLAIN_SPEECH.has(original);

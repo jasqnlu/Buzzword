@@ -29,7 +29,7 @@ These are cheap, almost always wrong when they match, and they come up a lot in 
 | id | Wrong → Right | Notes |
 |---|---|---|
 | `house.grade-names` | `10th grader(s)` → `sophomore(s)`; 11th → junior; 12th → senior; 9th → freshman | Also lowercase `Sophomore/Junior/Senior` mid-sentence, **except** before an officer title (`Sophomore Vice President`) |
-| `house.vice-principal` | `assistant principal`, `vice-principal` → `vice principal` | Capitalizing before a name is Context (formal-title question) |
+| `house.vice-principal` | `vice-principal` → `vice principal` (sure); `assistant principal` → `vice principal` (alert); mid-sentence `Vice Principal` with no name after it → `vice principal` | Decided by the user Dec. 15, 2026: follow AP and read the guide's "not Vice Principals" as the no-name case. Capitalized right before a name (`Vice Principal Dana Lee`, never flagged); lowercase after a name or with no name (`Dana Lee, the vice principal`). Lowercase `vice principal Dana Lee` is a question card, no fix ("the school's vice principal Dana Lee" is debatable). `Vice Principal` before other capitalized words (`Vice Principal Office`) is a card too |
 | `house.website-email` | `web site`, `Web site`, `e-mail` → `website`, `email` | Merges with AP rule 10 |
 | `house.site-url` | `theburlingameb.org` (any case) → `TheBurlingameB.org` | |
 | `house.adviser` | `advisor` → `adviser` | |
