@@ -1,6 +1,6 @@
 # Buzzword privacy policy
 
-*Effective Dec. 3, 2026*
+*Effective Dec. 29, 2026*
 
 Buzzword is a Chrome extension that checks Google Docs drafts against AP style and The Burlingame B's house style. It was made for the staff of The Burlingame B.
 
@@ -26,11 +26,32 @@ Buzzword saves these in your browser's extension storage:
 
 Buzzword never saves the text of your documents. To delete everything Buzzword has saved, remove the extension from Chrome.
 
+## How Buzzword protects your data
+
+These protections apply to all the Google user data Buzzword handles, including your document text and your Google access token:
+
+- **Encryption in transit:** Buzzword connects to Google sign-in and the Google Docs API only over HTTPS, which encrypts your document text and access token while they travel.
+- **No copies of your documents:** your text is checked in your browser's memory. Buzzword never saves it or sends it to the developer, so the developer has no copy to read, lose or leak.
+- **Access token kept in memory:** the token is held in Chrome's session storage, which stays in memory and isn't written to disk by Buzzword. The web pages you visit can't read it.
+- **Limited access:** Buzzword asks for one Google permission, the `documents` scope. It reads a document only when you click a Buzzword button to check it or suggest a fix.
+- **Little saved data:** the items listed under "What Buzzword saves" stay in Chrome's extension storage, which websites and other extensions can't read. If Chrome sync is on, Chrome also copies your settings and Hive progress to your own Google account. Buzzword doesn't add its own encryption to them, so anyone who can use your computer account may be able to see them. They never include document text or your access token.
+
+## How long data is kept, and how to delete it
+
+- **Document text** is never saved. The panel holds the phrases it flagged in memory while it's open, so it can show them to you.
+- **The access token** expires after about an hour and is cleared when Chrome closes.
+- **Saved settings, IDs, hashes, counts and Hive progress** stay until you remove the extension from Chrome.
+- You can take away Buzzword's access to your Google Docs at any time at https://myaccount.google.com/connections.
+
+## AI and machine learning
+
+Buzzword does not use AI or machine learning models, and it does not connect to any AI service. Google user data, including data from Google Workspace APIs, is never used to create, develop, improve or train AI or machine learning models, and is never transferred or sold to anyone for that purpose. This covers raw, aggregated, anonymized and derived data.
+
 ## Google sign-in
 
 Buzzword opens Google's own sign-in page to get permission to read and suggest edits to your Google Docs (the `documents` scope). Buzzword never sees your password. Google gives Buzzword an access token that lasts about an hour. Buzzword keeps it only in Chrome's temporary session storage, which is cleared when Chrome closes, and only uses it to call the Google Docs API.
 
-Buzzword's use of information received from Google APIs follows the [Google API Services User Data Policy](https://developers.google.com/terms/api-services-user-data-policy), including the Limited Use requirements.
+Buzzword's use and transfer of information received from Google APIs, including Google Workspace scopes, adheres to the [Google API Services User Data Policy](https://developers.google.com/terms/api-services-user-data-policy), including the Limited Use requirements.
 
 ## Clipboard
 
